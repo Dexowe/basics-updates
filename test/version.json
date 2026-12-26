@@ -1,1 +1,1 @@
-{"version": "1.0.0", "build": 1, "minNativeShell": 1, "bundle": "bundle.html", "sha256": "14af0c34a668b68094e8451cf5cf5ba02f8f5db88ef7b14ece1a2c37f2b70f4d", "size": 54216, "notes": "Первая версия Basics", "mandatory": false}
+{"version": "1.1.0", "build": 2, "minNativeShell": 1, "bundle": "bundle.html", "sha256": "8a0c2872af897ff5ac33aa6f9867e56bdc1097d157d1a41abea6c78d88acc8db", "size": 62032, "notes": "Подтягивание по ссылке через приложение, убранные рецепты, добавить продукт сверху, без листаемых категорий", "mandatory": false}
