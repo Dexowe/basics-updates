@@ -114,7 +114,7 @@ textarea.field{min-height:104px;resize:vertical}
 <input id="importInput" type="file" accept="application/json" hidden>
 <script>
 'use strict';
-const APP_VERSION='1.2.2';
+const APP_VERSION='1.2.3';
 const STORAGE_KEY='basics-state-v1';
 const PROFILES={danya:'Даня',bubelechek:'Бубелечек'};
 const CATEGORIES={
@@ -274,8 +274,8 @@ function renderPurchases(kind){
  const total=items.filter(x=>x.status!=='куплено').reduce((s,x)=>s+Number(x.price||0),0);
  const all=items.reduce((s,x)=>s+Number(x.price||0),0);
  return `<div class="total"><span>Ещё купить<br><small class="small">всего со всеми: ${money(all)}</small></span><strong>${money(total)}</strong></div>
- ${items.length?purchaseGroups('home',items,()=>true):`<div class="card empty"><div class="big">🏠</div><strong>Пока пусто</strong></div>`}
- <button class="add-btn" id="addPurchase">+ Добавить покупку для дома</button>`;
+ <button class="add-btn" id="addPurchase">+ Добавить покупку</button>
+ ${items.length?purchaseGroups('home',items,()=>true):`<div class="card empty"><div class="big">🏠</div><strong>Пока пусто</strong></div>`}`;
 }
 function renderWishes(){
  const owner=ui.wishOwner;
@@ -286,8 +286,8 @@ function renderWishes(){
    ${Object.entries(PROFILES).map(([id,name])=>`<button class="${owner===id?'active':''}" data-wish-owner="${id}">${name}</button>`).join('')}
  </div>
  <div class="total"><span>${canEdit?'Твои хотелки':'Хотелки: '+profileName(owner)+' · только смотреть'}<br><small class="small">ещё купить</small></span><strong>${money(total)}</strong></div>
- ${items.length?purchaseGroups('wishes',items,x=>x.owner===state.profile):`<div class="card empty"><div class="big">♡</div><strong>Пока пусто</strong></div>`}
- ${canEdit?`<button class="add-btn" id="addWish">+ Добавить хотелку</button>`:`<div class="card empty">Чужие хотелки можно смотреть, но менять может только ${profileName(owner)}.</div>`}`;
+ ${canEdit?`<button class="add-btn" id="addWish">+ Добавить хотелку</button>`:`<div class="card empty">Чужие хотелки можно смотреть, но менять может только ${profileName(owner)}.</div>`}
+ ${items.length?purchaseGroups('wishes',items,x=>x.owner===state.profile):`<div class="card empty"><div class="big">♡</div><strong>Пока пусто</strong></div>`}`;
 }
 function bindSection(){
  const search=document.getElementById('searchInput');
@@ -362,7 +362,6 @@ function openListForm(kind,id){
  openModal(`<h2>${x?'Изменить':'Добавить'}</h2><p class="small">Количество обязательно с единицей.</p>
  <form class="form" id="listForm">
   ${photo?`<img class="photo-preview" src="${esc(photo)}" alt="Фото">`:`<div class="photo-placeholder">${kind==='products'?'🛒':'🧺'}</div>`}
-  ${photoButtons('list')}
   ${photoSearchHtml('list',x?.name||'',kind==='products'?'Например, молоко':'Например, корм для кота')}
   ${field('Название',`<input class="field" name="name" required value="${esc(x?.name||'')}" placeholder="Например, молоко">`)}
   <div class="grid2">${field('Количество',`<input class="field" name="amount" required inputmode="decimal" value="${esc(x?.amount??1)}">`)}
@@ -372,7 +371,6 @@ function openListForm(kind,id){
   <div class="actions"><button type="button" class="secondary" onclick="closeModal()">Отмена</button><button class="primary">Сохранить</button></div>
   ${x?`<button type="button" class="ghost-btn danger" id="deleteBtn">Удалить пункт</button>`:''}
  </form>`);
- bindPhoto('list',()=>photo,v=>{photo=v;setPhotoPreview(photo,'Фото',kind==='products'?'🛒':'🧺')});
  bindPhotoSearch('list',()=>document.querySelector('#listForm [name=name]')?.value,v=>{photo=v;setPhotoPreview(photo,'Фото',kind==='products'?'🛒':'🧺')},()=>({section:kind,category:document.querySelector('#listForm [name=category]')?.value||''}));
  document.getElementById('listForm').onsubmit=e=>{
   e.preventDefault();const f=new FormData(e.target);
@@ -416,10 +414,10 @@ function bindPhotoSearch(prefix,getName,onPick,context={}){
   box.innerHTML='<p class="small">Ищу готовые фото…</p>';
   try{
    const results=await searchImages(q,typeof context==='function'?context():context);
-   if(!results.length){box.innerHTML='<p class="small">Ничего не нашлось. Попробуй другое название, галерею или камеру.</p>';return}
+   if(!results.length){box.innerHTML=`<p class="small">Ничего не нашлось. Попробуй другое название${prefix==='list'?'':', галерею или камеру'}.</p>`;return}
    box.innerHTML=`<p class="small">Выбери фото.</p><div class="image-results">${results.map((x,i)=>`<button type="button" data-img="${i}" aria-label="Выбрать фото"><img src="${esc(x.thumb)}" alt=""></button>`).join('')}</div>`;
    box.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>{const x=results[Number(b.dataset.img)];onPick(x.thumb||x.url);box.innerHTML='<p class="small">Фото выбрано.</p>'});
-  }catch(e){box.innerHTML='<p class="small">Поиск фото сейчас недоступен. Можно выбрать из галереи или сфотографировать.</p>'}
+  }catch(e){box.innerHTML=`<p class="small">Поиск фото сейчас недоступен.${prefix==='list'?' Попробуй ещё раз позже.':' Можно выбрать из галереи или сфотографировать.'}</p>`}
  };
 }
 function pickPhoto(camera,cb){
@@ -710,7 +708,7 @@ async function wikimediaCandidates(qtext){
  const url=`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${q}&gsrnamespace=6&gsrlimit=20&prop=imageinfo&iiprop=url|size|mime|mediatype&iiurlwidth=500&format=json&origin=*`;
  let r,j;
  for(let attempt=0;attempt<4;attempt++){
-  r=await fetch(url,{headers:{'Api-User-Agent':'Basics/1.2.2 personal app'}});if(!r.ok)throw new Error('wikimedia '+r.status);
+  r=await fetch(url,{headers:{'Api-User-Agent':'Basics/1.2.3 personal app'}});if(!r.ok)throw new Error('wikimedia '+r.status);
   j=await r.json();
   if(j?.error?.code!=='cirrussearch-too-busy-error')break;
   await new Promise(res=>setTimeout(res,1400*(attempt+1)));
