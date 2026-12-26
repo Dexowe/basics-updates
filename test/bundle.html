@@ -97,6 +97,7 @@ textarea.field{min-height:104px;resize:vertical}
 .image-results{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}
 .image-results button{border:0;padding:0;border-radius:18px;overflow:hidden;background:#edf5df;aspect-ratio:1}
 .image-results img{width:100%;height:100%;object-fit:cover;display:block}
+.mark-btn{border:1px solid #cfe3bd;background:rgba(255,255,255,.82);color:#52734a;border-radius:999px;padding:7px 10px;font-weight:800;font-size:13px;white-space:nowrap}.mark-btn.on{background:#7fb069;color:#fff;border-color:#7fb069}.purchase.bought{opacity:.68}.purchase.bought .item-name{text-decoration:line-through}.recipe-card-wrap{position:relative}.recipe-card{width:100%;text-align:left}.recipe-card.cooked{opacity:.72}.recipe-card.cooked h3{text-decoration:line-through}.recipe-mark{position:absolute;right:10px;bottom:10px;z-index:2;box-shadow:0 6px 18px rgba(90,120,70,.18)}
 .locked{opacity:.78}
 .settings-row{display:flex;justify-content:space-between;gap:12px;align-items:center}
 @media(max-width:390px){h1{font-size:38px}.app{padding-left:14px;padding-right:14px}.thumb{width:72px;height:72px;flex-basis:72px}.price{font-size:17px}.bottom-nav button{font-size:11px}}
@@ -113,7 +114,7 @@ textarea.field{min-height:104px;resize:vertical}
 <input id="importInput" type="file" accept="application/json" hidden>
 <script>
 'use strict';
-const APP_VERSION='1.2.0';
+const APP_VERSION='1.2.1';
 const STORAGE_KEY='basics-state-v1';
 const PROFILES={danya:'Даня',bubelechek:'Бубелечек'};
 const CATEGORIES={
@@ -227,10 +228,10 @@ function renderList(kind){
 function listRow(kind,x,draggable){
  return `<div class="row-wrap" data-wrap="${x.id}"><div class="swipe-bg">Удалить</div>
  <article class="card list-row ${x.done?'done':''}" data-row="${x.id}" data-kind="${kind}">
-  <button class="check ${x.done?'on':''}" data-check="${x.id}" aria-label="Отметить ${esc(x.name)}">${x.done?'✓':''}</button>
+  <button class="check ${x.done?'on':''}" data-check="${x.id}" aria-label="${x.done?'Снять отметку куплено':'Отметить куплено'}: ${esc(x.name)}" title="Куплено">${x.done?'✓':''}</button>
   ${x.photo?`<img class="list-thumb" src="${esc(x.photo)}" alt="">`:''}
   <button class="item-main" data-edit="${x.id}"><div class="item-name">${esc(x.name)}</div>
-  <div class="meta"><span class="pill">${esc(x.amount)} ${esc(x.unit)}</span><span class="pill pink">${esc(x.category)}</span>добавил(а): ${profileName(x.author)}${x.comment?`<br>${esc(x.comment)}`:''}</div></button>
+  <div class="meta">${x.done?'<span class="pill">✓ Куплено</span>':''}<span class="pill">${esc(x.amount)} ${esc(x.unit)}</span><span class="pill pink">${esc(x.category)}</span>добавил(а): ${profileName(x.author)}${x.comment?`<br>${esc(x.comment)}`:''}</div></button>
   ${draggable?`<button class="handle" data-handle="${x.id}" aria-label="Перетащить ${esc(x.name)}">≡</button>`:''}
  </article></div>`;
 }
@@ -242,22 +243,22 @@ function renderRecipes(){
  if(q)items=items.filter(x=>(x.name+' '+x.ingredients+' '+x.notes).toLowerCase().includes(q));
  return `<div class="toolbar"><label class="search">⌕<input id="recipeSearch" placeholder="Найти рецепт" value="${esc(ui.recipeQuery)}"></label></div>
  <div class="mode" style="margin:0 0 14px"><button data-recipes-view="main" class="${!ui.recipesArchived?'active':''}" style="flex:1">Рецепты</button><button data-recipes-view="archived" class="${ui.recipesArchived?'active':''}" style="flex:1">Убранные (${archivedCount})</button></div>
- <div class="recipe-grid">${items.length?items.map(r=>`<button class="card recipe-card" data-recipe="${r.id}">
+ <div class="recipe-grid">${items.length?items.map(r=>`<div class="recipe-card-wrap"><button class="card recipe-card ${r.cooked?'cooked':''}" data-recipe="${r.id}">
    ${r.photo?`<img src="${esc(r.photo)}" alt="${esc(r.name)}">`:`<div class="photo-placeholder">🍰</div>`}
-   <div class="recipe-body"><h3>${esc(r.name)}</h3><div class="meta">⏱ ${esc(r.time||'время не указано')} · добавил(а): ${profileName(r.author)}${r.archived?' · убран':''}</div><div class="meta">${esc((r.notes||r.ingredients||'').split('\n')[0])}</div></div>
- </button>`).join(''):`<div class="card empty"><div class="big">📖</div><strong>${ui.recipesArchived?'Убранных рецептов нет':'Рецептов пока нет'}</strong>${ui.recipesArchived?'<div class="small">Сюда попадут рецепты, убранные кнопкой «Убрать рецепт».</div>':''}</div>`}</div>
+   <div class="recipe-body"><h3>${esc(r.name)}</h3><div class="meta">⏱ ${esc(r.time||'время не указано')} · добавил(а): ${profileName(r.author)}${r.archived?' · убран':''}${r.cooked?' · ✓ Приготовлено':''}</div><div class="meta">${esc((r.notes||r.ingredients||'').split('\n')[0])}</div></div>
+ </button><button type="button" class="mark-btn recipe-mark ${r.cooked?'on':''}" data-recipe-cooked="${r.id}" aria-label="${r.cooked?'Снять отметку приготовлено':'Отметить приготовлено'}: ${esc(r.name)}">${r.cooked?'✓ Приготовлено':'Приготовлено'}</button></div>`).join(''):`<div class="card empty"><div class="big">📖</div><strong>${ui.recipesArchived?'Убранных рецептов нет':'Рецептов пока нет'}</strong>${ui.recipesArchived?'<div class="small">Сюда попадут рецепты, убранные кнопкой «Убрать рецепт».</div>':''}</div>`}</div>
  ${ui.recipesArchived?'':'<button class="add-btn" id="addRecipe">+ Добавить рецепт</button>'}`;
 }
 function purchaseCard(kind,x,canEdit){
  const locked=!canEdit;
  return `<div class="row-wrap" data-wrap="${x.id}"><div class="swipe-bg">${canEdit?'Удалить':'Только смотреть'}</div>
- <article class="card purchase ${locked?'locked':''}" data-row="${x.id}" data-kind="${kind}">
+ <article class="card purchase ${locked?'locked':''} ${x.status==='куплено'?'bought':''}" data-row="${x.id}" data-kind="${kind}">
   <div class="thumb">${x.photo?`<img src="${esc(x.photo)}" alt="${esc(x.name)}">`:(kind==='home'?'🛋️':'♡')}</div>
   <button class="item-main" data-purchase="${x.id}"><div class="item-name">${esc(x.name)}</div>
   <div class="meta"><span class="pill ${x.status==='ОЧЕНЬ НАДО'?'rose':x.status==='куплено'?'':'pink'} status">${esc(x.status)}</span>добавил(а): ${profileName(x.author)}${locked?' · только смотреть':''}</div>
   ${x.description?`<div class="meta">${esc(x.description)}</div>`:''}
 </button>
-  <div><div class="price">${money(x.price)}</div>${canEdit?`<button class="handle" data-handle="${x.id}" aria-label="Перетащить ${esc(x.name)}">≡</button>`:''}</div>
+  <div><div class="price">${money(x.price)}</div>${canEdit?`<button type="button" class="mark-btn ${x.status==='куплено'?'on':''}" data-bought="${x.id}" data-kind="${kind}" aria-label="${x.status==='куплено'?'Снять отметку куплено':'Отметить куплено'}: ${esc(x.name)}">${x.status==='куплено'?'✓ Куплено':'Куплено'}</button><button class="handle" data-handle="${x.id}" aria-label="Перетащить ${esc(x.name)}">≡</button>`:''}</div>
  </article></div>`;
 }
 function purchaseGroups(kind,items,canEditFn){
@@ -300,6 +301,8 @@ function bindSection(){
  if(rs)rs.oninput=()=>{ui.recipeQuery=rs.value;const pos=rs.selectionStart;render();const n=document.getElementById('recipeSearch');n.focus();n.setSelectionRange(pos,pos)};
  document.querySelectorAll('[data-recipes-view]').forEach(b=>b.onclick=()=>{ui.recipesArchived=b.dataset.recipesView==='archived';render()});
  document.querySelectorAll('[data-recipe]').forEach(b=>b.onclick=()=>openRecipe(b.dataset.recipe));
+ document.querySelectorAll('[data-recipe-cooked]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleRecipeCooked(b.dataset.recipeCooked)});
+ document.querySelectorAll('[data-bought]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleBought(b.dataset.kind,b.dataset.bought)});
  const ar=document.getElementById('addRecipe'); if(ar)ar.onclick=()=>openRecipeForm(null);
  document.querySelectorAll('[data-wish-owner]').forEach(b=>b.onclick=()=>{ui.wishOwner=b.dataset.wishOwner;render()});
  const ap=document.getElementById('addPurchase'); if(ap)ap.onclick=()=>openPurchaseForm('home',null);
@@ -309,6 +312,17 @@ function bindSection(){
 }
 function findRecord(kind,id){return state[kind].find(x=>x.id===id)}
 function toggleDone(id){const x=findRecord(ui.section,id);if(!x)return;x.done=!x.done;x.updatedAt=now();save({type:'update',kind:ui.section,id});render()}
+function toggleBought(kind,id){
+ const x=findRecord(kind,id);if(!x)return;
+ if(kind==='wishes'&&x.owner!==state.profile){showToast('Чужие хотелки отмечать нельзя');return}
+ if(x.status==='куплено'){x.status=x.prevStatus&&x.prevStatus!=='куплено'?x.prevStatus:'Круто было бы'}
+ else{x.prevStatus=x.status;x.status='куплено'}
+ x.updatedAt=now();save({type:'update',kind,id});render();
+}
+function toggleRecipeCooked(id){
+ const r=findRecord('recipes',id);if(!r)return;
+ r.cooked=!r.cooked;r.updatedAt=now();save({type:'update',kind:'recipes',id});render();
+}
 function softDelete(kind,id){
  const x=findRecord(kind,id);if(!x)return;
  if(kind==='wishes'&&x.owner!==state.profile){showToast('Чужие хотелки удалять нельзя');return}
@@ -404,7 +418,7 @@ function bindPhotoSearch(prefix,getName,onPick,food=false){
    const results=await searchImages(q,food);
    if(!results.length){box.innerHTML='<p class="small">Ничего не нашлось. Попробуй другое название, галерею или камеру.</p>';return}
    box.innerHTML=`<p class="small">Выбери фото.</p><div class="image-results">${results.map((x,i)=>`<button type="button" data-img="${i}" aria-label="Выбрать фото"><img src="${esc(x.thumb)}" alt=""></button>`).join('')}</div>`;
-   box.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>{const x=results[Number(b.dataset.img)];onPick(x.url);box.innerHTML='<p class="small">Фото выбрано.</p>'});
+   box.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>{const x=results[Number(b.dataset.img)];onPick(x.thumb||x.url);box.innerHTML='<p class="small">Фото выбрано.</p>'});
   }catch(e){box.innerHTML='<p class="small">Поиск фото сейчас недоступен. Можно выбрать из галереи или сфотографировать.</p>'}
  };
 }
@@ -481,30 +495,116 @@ async function translateRuEn(text){
   return j?.responseData?.translatedText||text;
  }catch{return text}
 }
+function isPhotoCandidate(x){
+ const title=String(x.title||'').toLowerCase();
+ const url=String(x.url||'').toLowerCase();
+ const thumb=String(x.thumb||'').toLowerCase();
+ if(!/^https?:\/\//.test(url)||!(/^https?:\/\//.test(thumb)||thumb.startsWith('data:image/')))return false;
+ if(/\.(svg|gif|pdf|djvu|tif|tiff|ico|bmp)(\?|#|$)/.test(url)||/\.(svg|gif|pdf|djvu|tif|tiff|ico|bmp)(\?|#|$)/.test(thumb))return false;
+ if(x.mime&&!['image/jpeg','image/png','image/webp'].includes(String(x.mime).toLowerCase()))return false;
+ if(x.mediatype&&String(x.mediatype).toUpperCase()!=='BITMAP')return false;
+ if((x.width&&x.width<240)||(x.height&&x.height<240))return false;
+ const bad=['diagram','chart','graph','map of','locator map','icon','logo','pictogram','symbol','schema','schematic','drawing','illustration','clipart','vector','flag of','coat of arms','screenshot','text page','book page','manuscript','poster','infographic','flowchart','timeline','blueprint','plan of','floor plan','seal of','emblem','price','gallon','statistics','production','consumption','per capita','signage','road sign','warning sign'];
+ if(bad.some(w=>title.includes(w)))return false;
+ return true;
+}
+function loadPhotoCandidate(x){
+ const sources=[...new Set([x.thumb,x.url].filter(Boolean))];
+ return new Promise(resolve=>{
+  let i=0;
+  const tryNext=()=>{
+   if(i>=sources.length){resolve(null);return}
+   const src=sources[i++];
+   const img=new Image();
+   let done=false;
+   const finish=ok=>{
+    if(done)return;done=true;clearTimeout(timer);
+    if(ok&&img.naturalWidth>=120&&img.naturalHeight>=120)resolve({...x,thumb:src,url:x.url||src});
+    else tryNext();
+   };
+   const timer=setTimeout(()=>finish(false),7000);
+   img.onload=()=>finish(true);
+   img.onerror=()=>finish(false);
+   img.referrerPolicy='no-referrer';
+   img.src=src;
+  };
+  tryNext();
+ });
+}
+async function validatePhotoCandidates(candidates,limit=12){
+ const seen=new Set();
+ const clean=[];
+ for(const x of candidates){
+  const key=String(x.url||x.thumb||'').split('?')[0];
+  if(!key||seen.has(key)||!isPhotoCandidate(x))continue;
+  seen.add(key);clean.push(x);
+ }
+ const out=[];
+ const queue=clean.slice(0,60);
+ while(queue.length&&out.length<limit){
+  const batch=queue.splice(0,12);
+  const checked=await Promise.all(batch.map(loadPhotoCandidate));
+  for(const x of checked){if(x&&out.length<limit)out.push(x)}
+ }
+ return out;
+}
+async function wikimediaCandidates(qtext){
+ const q=encodeURIComponent(qtext);
+ const url=`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${q}&gsrnamespace=6&gsrlimit=20&prop=imageinfo&iiprop=url|size|mime|mediatype&iiurlwidth=500&format=json&origin=*`;
+ let r=await fetch(url);if(!r.ok)throw new Error('wikimedia '+r.status);
+ let j=await r.json();
+ if(j?.error?.code==='cirrussearch-too-busy-error'){
+  await new Promise(res=>setTimeout(res,900));
+  r=await fetch(url);if(!r.ok)throw new Error('wikimedia '+r.status);
+  j=await r.json();
+ }
+ const pages=Object.values(j?.query?.pages||{}).sort((a,b)=>(a.index||999)-(b.index||999));
+ return pages.map(p=>{
+  const ii=p.imageinfo?.[0]||{};
+  return {url:ii.url,thumb:ii.thumburl,title:p.title,mime:ii.mime,mediatype:ii.mediatype,width:ii.width,height:ii.height};
+ });
+}
+async function openverseCandidates(qtext){
+ const url='https://api.openverse.org/v1/images/?q='+encodeURIComponent(qtext)+'&page_size=40&filter_dead=false&license_type=all&categories=photograph';
+ const r=await fetch(url,{headers:{Accept:'application/json'}});
+ if(!r.ok)throw new Error('openverse '+r.status);
+ const j=await r.json();
+ return (j.results||[]).map(x=>({
+  url:x.url,
+  thumb:x.thumbnail||x.url,
+  title:x.title||qtext,
+  mime:x.filetype?('image/'+String(x.filetype).replace('jpg','jpeg')):'',
+  width:x.width,height:x.height
+ }));
+}
 async function searchImages(query,food=false){
  const en=await translateRuEn(query);
- const out=[];
- // Wikimedia Commons first: public, no key, CORS-enabled.
- for(const qtext of [...new Set(food?[en+' food',query,en]:[en,query])].filter(Boolean)){
-  try{
-   const q=encodeURIComponent(qtext);
-   const url=`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${q}&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=500&format=json&origin=*`;
-   const r=await fetch(url);const j=await r.json();
-   for(const p of Object.values(j?.query?.pages||{})){const ii=p.imageinfo?.[0];if(ii?.thumburl&&/\.(jpe?g|png|webp)$/i.test(ii.url))out.push({url:ii.url,thumb:ii.thumburl,title:p.title})}
-  }catch{}
-  if(out.length>=9)break;
+ const base=[...new Set([en,query].map(x=>String(x||'').trim()).filter(Boolean))];
+ const suffix=food?[' food',' dish','']:[' product',' object',''];
+ const queries=[];
+ for(const b of base){
+  const words=b.split(/\s+/).filter(Boolean);
+  if(words.length===1)queries.push('intitle:'+b+' filetype:bitmap');
+  queries.push(b+' filetype:bitmap');
  }
- if(out.length<6){
-  for(const q of [...new Set(food?[query,en,en+' food']:[query,en])].filter(Boolean)){
-   try{
-    const url='https://api.openverse.org/v1/images/?q='+encodeURIComponent(q)+'&page_size=12&filter_dead=false';
-    const r=await fetch(url,{headers:{Accept:'application/json'}});
-    if(r.ok){const j=await r.json();for(const x of (j.results||[])){if(x.url&&x.thumbnail)out.push({url:x.url,thumb:x.thumbnail,title:x.title||q})}}
-   }catch{}
-   if(out.length>=9)break;
+ for(const b of base)for(const suf of suffix)queries.push((b+suf).trim());
+ const uniqueQueries=[...new Set(queries)].filter(Boolean);
+ let candidates=[];
+ let validated=[];
+ // Wikimedia first: public, no key, CORS-enabled. Validate thumbnails before showing.
+ for(const qtext of uniqueQueries){
+  try{candidates.push(...await wikimediaCandidates(qtext))}catch{}
+  validated=await validatePhotoCandidates(candidates,12);
+  if(validated.length>=9)break;
+ }
+ if(validated.length<9){
+  for(const qtext of uniqueQueries){
+   try{candidates.push(...await openverseCandidates(qtext))}catch{}
+   validated=await validatePhotoCandidates(candidates,12);
+   if(validated.length>=9)break;
   }
  }
- const seen=new Set();return out.filter(x=>!seen.has(x.url)&&seen.add(x.url)).slice(0,12);
+ return validated.slice(0,12);
 }
 function openPurchaseForm(kind,id,prefill={}){
  const x=id?findRecord(kind,id):null;
@@ -569,7 +669,7 @@ function bindSwipe(){
  document.querySelectorAll('[data-row]').forEach(row=>{
   let startX=0,startY=0,dx=0,active=false,decided=false;
   row.addEventListener('pointerdown',e=>{
-    if(e.target.closest('[data-handle],[data-check]'))return;
+    if(e.target.closest('[data-handle],[data-check],[data-bought],[data-recipe-cooked]'))return;
     startX=e.clientX;startY=e.clientY;dx=0;active=true;decided=false;
   });
   row.addEventListener('pointermove',e=>{
