@@ -111,6 +111,11 @@ textarea.field{min-height:104px;resize:vertical}
 .name-choices button.active{background:var(--green);border-color:var(--green);color:white}
 .profile-head{display:flex;align-items:center;gap:14px;margin-bottom:14px}
 .profile-head .avatar{width:58px;height:58px;font-size:24px;flex:0 0 58px}
+.sync-pill{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:6px 11px;border-radius:999px;background:#eef6df;color:var(--green2);font-size:12px;font-weight:900}
+.sync-pill.warn{background:#fff1f5;color:#a33d63}.sync-pill.off{background:#f1eadf;color:var(--muted)}
+.google-btn{width:100%;border:1px solid var(--line);background:white;color:#3c4043;border-radius:999px;padding:15px 18px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:10px}
+.google-btn .g{font-size:20px;font-weight:900;background:linear-gradient(90deg,#4285f4,#ea4335,#fbbc05,#34a853);-webkit-background-clip:text;background-clip:text;color:transparent}
+.code-box{font-size:26px;font-weight:950;letter-spacing:.18em;text-align:center;background:#eef6df;border-radius:18px;padding:14px;color:var(--green2)}
 @media(max-width:390px){h1{font-size:38px}.app{padding-left:14px;padding-right:14px}.thumb{width:72px;height:72px;flex-basis:72px}.price{font-size:17px}.bottom-nav button{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -125,7 +130,7 @@ textarea.field{min-height:104px;resize:vertical}
 <input id="importInput" type="file" accept="application/json" hidden>
 <script>
 'use strict';
-const APP_VERSION='1.3.0';
+const APP_VERSION='1.4.0';
 const STORAGE_KEY='basics-state-v1';
 const PROFILES={danya:'Даня',bubelechek:'Бубелечек'};
 const CATEGORIES={
@@ -156,6 +161,9 @@ function myId(){return currentUser()?.id||''}
 function myName(){return currentUser()?.name||''}
 function partnerInfo(){
  const me=myId();
+ const members=state?.sync?.members||{};
+ const memberPartner=Object.entries(members).find(([uid])=>uid!==me&&uid!==state?.sync?.uid);
+ if(memberPartner)return{id:memberPartner[0],name:memberPartner[1]?.name||'Партнёр'};
  if(me==='danya')return{id:'bubelechek',name:'Бубелечек'};
  if(me==='bubelechek')return{id:'danya',name:'Даня'};
  const other=alive(state?.wishes||[]).find(x=>x.owner&&x.owner!==me);
@@ -163,7 +171,7 @@ function partnerInfo(){
  return{id:'partner',name:'Партнёр'};
 }
 function emptyState(){
- return{schemaVersion:3,user:null,products:[],household:[],recipes:[],home:[],wishes:[],outbox:[]};
+ return{schemaVersion:4,user:null,products:[],household:[],recipes:[],home:[],wishes:[],outbox:[],sync:{uid:null,email:'',householdId:null,inviteCode:'',members:{},status:'local',lastSyncAt:null,migrated:{},pending:{},syncedHashes:{},photoHashes:{}}};
 }
 // Демо-записи первых версий. Убираем при миграции только точные совпадения,
 // которые ни разу не редактировались (updatedAt === createdAt): изменённые
@@ -208,7 +216,10 @@ function migrate(raw){
  if(!(s.user&&typeof s.user==='object'&&s.user.id&&String(s.user.name||'').trim()))s.user=null;
  else s.user={id:String(s.user.id),name:String(s.user.name).trim(),chosenAt:s.user.chosenAt||null};
  delete s.profile;
- s.schemaVersion=3;
+ if(!s.sync||typeof s.sync!=='object'||Array.isArray(s.sync))s.sync=emptyState().sync;
+ s.sync=Object.assign(emptyState().sync,s.sync);
+ for(const k of ['members','migrated','pending','syncedHashes','photoHashes'])if(!s.sync[k]||typeof s.sync[k]!=='object'||Array.isArray(s.sync[k]))s.sync[k]={};
+ s.schemaVersion=4;
  return s;
 }
 let state;
@@ -218,6 +229,7 @@ function save(op){
  if(op)state.outbox.push(Object.assign({id:uid(),at:now(),synced:false},op));
  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}
  catch(e){showToast('Не хватило места для фото. Удали лишнее фото или сделай бэкап.')}
+ if(typeof scheduleSyncPush==='function')scheduleSyncPush();
 }
 function alive(arr){return arr.filter(x=>!x.deletedAt)}
 function byRank(a,b){return (a.rank||0)-(b.rank||0)||String(a.createdAt).localeCompare(String(b.createdAt))}
@@ -234,7 +246,7 @@ function render(){
  const initial=esc((myName().trim()[0]||'Б').toUpperCase());
  document.getElementById('app').innerHTML=`
   <header class="top">
-   <div><div class="eyebrow">Basics</div><h1>${info.title} <span aria-hidden="true">✿</span></h1><p class="subtitle">${info.sub}</p></div>
+   <div><div class="eyebrow">Basics</div><h1>${info.title} <span aria-hidden="true">✿</span></h1><p class="subtitle">${info.sub}</p><div class="sync-pill ${syncPillClass()}" id="syncPill">${esc(syncStatusText())}</div></div>
    <button class="me-chip" id="profileBtn" aria-label="Профиль и настройки"><span class="avatar d">${initial}</span><span>${esc(myName())}</span></button>
   </header>
   <div id="content">${renderSection()}</div>`;
@@ -252,6 +264,8 @@ function renderOnboarding(){
    <div class="eyebrow">Basics</div>
    <h1>Как тебя зовут? <span aria-hidden="true">✿</span></h1>
    <p class="subtitle">Это имя будет стоять у твоих записей и хотелок. Чужие хотелки можно будет смотреть, а менять — только свои.</p>
+   <button type="button" class="google-btn" id="googleSignInBtn"><span class="g">G</span> Войти через Google</button>
+   <p class="small" style="text-align:center">Вход нужен для синхронизации с партнёром. Без входа данные останутся только на этом телефоне и не пропадут.</p>
    <form class="form" id="onboardingForm">
     <div class="name-choices">
      <button type="button" data-name-choice="Даня">Даня</button>
@@ -261,6 +275,7 @@ function renderOnboarding(){
     <button class="primary">Начать</button>
    </form>
   </section></div>`;
+ const gb=document.getElementById('googleSignInBtn'); if(gb)gb.onclick=()=>signInWithGoogle();
  const input=document.getElementById('onboardingName');
  const syncChoices=()=>{
   document.querySelectorAll('[data-name-choice]').forEach(b=>b.classList.toggle('active',b.dataset.nameChoice===input.value.trim()));
@@ -289,6 +304,8 @@ function openProfile(){
   ${field('Имя',`<input class="field" name="name" required maxlength="40" value="${esc(user.name)}">`)}
   <div class="actions"><button type="button" class="secondary" onclick="closeModal()">Закрыть</button><button class="primary">Сохранить имя</button></div>
  </form>
+ <div class="section-title"><span>Синхронизация</span></div>
+ <div id="syncProfileBox">${syncProfileHtml()}</div>
  <div class="section-title"><span>Данные</span></div>
  <p class="small">Бэкап сохранит все списки, рецепты, хотелки, порядок и удаления в один JSON. Фото внутри файла тоже сохранятся.</p>
  <div class="actions"><button class="secondary" id="exportBtn">Скачать бэкап</button><button class="secondary" id="importBtn">Импортировать</button></div>
@@ -300,8 +317,10 @@ function openProfile(){
   if(!name)return;
   state.user.name=name;
   save({type:'renameUser',userId:state.user.id,name});
+  updateMyMemberName(name);
   closeModal();render();showToast('Имя сохранено');
  };
+ bindSyncProfile();
  document.getElementById('exportBtn').onclick=exportBackup;
  document.getElementById('importBtn').onclick=()=>document.getElementById('importInput').click();
 }
@@ -549,11 +568,11 @@ async function handlePhotoFile(file){
  if(!file||!photoCallback)return;
  try{
   const bmp=await createImageBitmap(file);
-  const scale=Math.min(1,1000/Math.max(bmp.width,bmp.height));
+  const scale=Math.min(1,720/Math.max(bmp.width,bmp.height));
   const canvas=document.createElement('canvas');
   canvas.width=Math.round(bmp.width*scale);canvas.height=Math.round(bmp.height*scale);
   canvas.getContext('2d').drawImage(bmp,0,0,canvas.width,canvas.height);
-  photoCallback(canvas.toDataURL('image/jpeg',.82));
+  photoCallback(canvas.toDataURL('image/jpeg',.72));
  }catch{
   const reader=new FileReader();reader.onload=()=>photoCallback(reader.result);reader.readAsDataURL(file);
  }
@@ -991,7 +1010,7 @@ function linkHref(raw){
 }
 document.getElementById('importInput').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
- try{state=migrate(JSON.parse(await file.text()));save({type:'import'});closeModal();render();showToast('Бэкап импортирован')}
+ try{const keepSync=state.sync;state=migrate(JSON.parse(await file.text()));state.sync=Object.assign(state.sync,keepSync);state.sync.syncedHashes={};state.sync.photoHashes={};save({type:'import'});closeModal();render();showToast('Бэкап импортирован')}
  catch{showToast('Не получилось прочитать бэкап')}
 };
 function bindSwipe(){
@@ -1072,6 +1091,422 @@ function handleShare(payload){
 window.addEventListener('basics-share',e=>handleShare(e.detail));
 window.__basicsHandleShare=handleShare;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+// ---------- Firebase-синхронизация ----------
+// Модель: households/{hid} + households/{hid}/items/{kind_id} +
+// households/{hid}/photos/{itemId}; invites/{code} -> householdId.
+// Локальные данные всегда первичны для UI: офлайн всё работает, изменения
+// копятся в state.sync.pending и уходят при появлении сети/входа.
+const FIREBASE_CONFIG={apiKey:'AIzaSyBCzs38hvzcvwuEVkkOg4JDobSZPksJC8U',authDomain:'basics-95cff.firebaseapp.com',projectId:'basics-95cff',storageBucket:'basics-95cff.firebasestorage.app',messagingSenderId:'598056899584',appId:'1:598056899584:web:cfa08f9793fde4645974e5'};
+const SYNC_KINDS=['products','household','recipes','home','wishes'];
+let fb=null;            // {app,auth,db,mod:{...}} после загрузки SDK
+let fbUser=null;        // текущий Firebase-пользователь
+let syncUnsubs=[];      // отписки onSnapshot
+let syncPushTimer=null;
+let syncBusy=false;
+let syncRemoteReady=false; // первый снимок household получен
+const syncSession={status:state.sync?.householdId?'connecting':'local',error:''};
+
+function syncStatusText(){
+ const st=syncSession.status;
+ if(!state.sync?.uid&&!fbUser)return '☁ Синхронизация после входа через Google';
+ if(st==='synced')return '☁ Синхронизировано'+(state.sync.lastSyncAt?' · '+new Date(state.sync.lastSyncAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'');
+ if(st==='syncing'||st==='connecting')return '☁ Синхронизация…';
+ if(st==='offline')return '☁ Нет сети, изменения сохранены на телефоне';
+ if(st==='need-household')return '☁ Войди в дом по коду или создай свой';
+ if(st==='error')return '☁ Ошибка синхронизации, данные на телефоне целы';
+ return '☁ Синхронизация после входа через Google';
+}
+function syncPillClass(){
+ if(syncSession.status==='synced')return '';
+ if(syncSession.status==='error'||syncSession.status==='need-household')return 'warn';
+ if(!fbUser&&!state.sync?.uid)return 'off';
+ return '';
+}
+function setSyncStatus(status,error=''){
+ syncSession.status=status;syncSession.error=error;
+ if(state.sync)state.sync.status=status;
+ const pill=document.getElementById('syncPill');
+ if(pill){pill.textContent=syncStatusText();pill.className='sync-pill '+syncPillClass()}
+ const box=document.getElementById('syncProfileBox');
+ if(box){box.innerHTML=syncProfileHtml();bindSyncProfile()}
+}
+function persistLocal(){
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch{}
+}
+function recordTime(x){const t=Date.parse(x?.updatedAt||x?.createdAt||0);return Number.isFinite(t)?t:0}
+function stableStringify(v){
+ if(v===null||typeof v!=='object')return JSON.stringify(v);
+ if(Array.isArray(v))return '['+v.map(stableStringify).join(',')+']';
+ return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stableStringify(v[k])).join(',')+'}';
+}
+function recordHash(x){
+ const s=stableStringify(x);let h=5381;
+ for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;
+ return h.toString(16)+':'+s.length;
+}
+function isDataPhoto(photo){return typeof photo==='string'&&photo.startsWith('data:image/')}
+// Запись для Firestore: фото-dataURL выносим в отдельный документ photos,
+// http-фото (поиск) остаётся ссылкой в записи.
+function remoteRecord(kind,x){
+ const data=JSON.parse(JSON.stringify(x));
+ let photoData='';
+ if(isDataPhoto(data.photo)){photoData=data.photo;data.photo='';data.hasPhoto=true}
+ else data.hasPhoto=!!data.photo;
+ return{data,photoData};
+}
+function canSyncRecord(kind,x){
+ if(kind!=='wishes')return true;
+ // Чужие хотелки не заливаем от своего имени: их зальёт владелец с его телефона.
+ return x.owner===myId()||x.owner===state.sync?.uid;
+}
+function claimOwnRecords(uid){
+ // При первом входе свои локальные записи переподписываем на Firebase uid,
+ // чтобы правила хотелок (owner == uid) работали. Чужие не трогаем.
+ const oldId=myId();
+ if(!oldId||oldId===uid)return;
+ for(const kind of SYNC_KINDS)for(const x of state[kind]){
+  if(x.author===oldId)x.author=uid;
+  if(kind==='wishes'&&x.owner===oldId)x.owner=uid;
+ }
+ state.user.id=uid;
+}
+function collectLocalChanges(){
+ const changes=[];
+ for(const kind of SYNC_KINDS)for(const x of state[kind]){
+  if(!x.id||!canSyncRecord(kind,x))continue;
+  const key=kind+'_'+x.id;
+  const {data,photoData}=remoteRecord(kind,x);
+  const hash=recordHash(data);
+  const photoHash=photoData?recordHash(photoData):'';
+  if(state.sync.syncedHashes[key]!==hash||state.sync.photoHashes[key]!==photoHash)
+   changes.push({kind,id:x.id,key,data,photoData,hash,photoHash,updatedAtMs:recordTime(x)});
+ }
+ return changes;
+}
+function scheduleSyncPush(){
+ if(!fb||!fbUser||!state.sync.householdId)return;
+ clearTimeout(syncPushTimer);
+ syncPushTimer=setTimeout(()=>pushLocalChanges(),600);
+}
+async function pushLocalChanges(){
+ if(!fb||!fbUser||!state.sync.householdId||syncBusy)return;
+ const changes=collectLocalChanges();
+ if(!changes.length){if(syncRemoteReady)setSyncStatus('synced');return}
+ syncBusy=true;setSyncStatus('syncing');
+ try{
+  const {doc,setDoc,serverTimestamp}=fb.mod;
+  const hid=state.sync.householdId;
+  for(const c of changes){
+   const payload={kind:c.kind,recordId:c.id,data:c.data,updatedAtMs:c.updatedAtMs,
+    authorUid:c.data.author||fbUser.uid,ownerUid:c.kind==='wishes'?(c.data.owner||fbUser.uid):'',
+    deletedAt:c.data.deletedAt||null,serverUpdatedAt:serverTimestamp()};
+   await setDoc(doc(fb.db,'households',hid,'items',c.key),payload,{merge:true});
+   if(c.photoData){
+    await setDoc(doc(fb.db,'households',hid,'photos',c.id),
+     {kind:c.kind,recordId:c.id,ownerUid:payload.ownerUid,data:c.photoData,updatedAtMs:c.updatedAtMs,serverUpdatedAt:serverTimestamp()},{merge:true});
+   }
+   state.sync.syncedHashes[c.key]=c.hash;
+   state.sync.photoHashes[c.key]=c.photoHash;
+   delete state.sync.pending[c.key];
+  }
+  state.sync.lastSyncAt=now();persistLocal();
+  setSyncStatus(navigator.onLine===false?'offline':'synced');
+ }catch(e){
+  console.warn('Basics sync push failed',e?.code||e?.message||e);
+  for(const c of changes)state.sync.pending[c.key]=c.updatedAtMs;
+  persistLocal();
+  setSyncStatus(navigator.onLine===false?'offline':'error',String(e?.code||e?.message||e));
+ }finally{syncBusy=false}
+}
+// Слияние удалённой записи: новее по updatedAt побеждает; при равенстве
+// предпочитаем запись с настоящим uid владельца (claim после присоединения).
+function mergeRemoteItem(kind,remote){
+ if(!remote||!remote.id)return false;
+ const local=findRecord(kind,remote.id);
+ if(!local){state[kind].push(remote);return true}
+ const lt=recordTime(local),rt=recordTime(remote);
+ const localPending=state.sync.syncedHashes[kind+'_'+remote.id]!==recordHash(remoteRecord(kind,local).data);
+ if(rt>lt||(rt===lt&&!localPending)){
+  const keepPhoto=isDataPhoto(local.photo)&&!remote.photo?local.photo:remote.photo;
+  Object.assign(local,remote);
+  if(keepPhoto)local.photo=keepPhoto;
+  return true;
+ }
+ if(rt===lt&&kind==='wishes'&&local.owner!==remote.owner&&remote.owner&&remote.owner.length>12){
+  local.owner=remote.owner;local.ownerName=remote.ownerName||local.ownerName;return true;
+ }
+ return false;
+}
+function applyRemoteItems(docs){
+ let changed=false;
+ for(const d of docs){
+  const kind=d.kind;if(!SYNC_KINDS.includes(kind)||!d.data)continue;
+  const remote=JSON.parse(JSON.stringify(d.data));
+  const key=kind+'_'+remote.id;
+  const before=findRecord(kind,remote.id);
+  const beforeHash=before?recordHash(remoteRecord(kind,before).data):'';
+  if(mergeRemoteItem(kind,remote))changed=true;
+  const after=findRecord(kind,remote.id);
+  // Если локальная версия не новее удалённой — помечаем как синхронизированную.
+  if(after&&recordTime(after)<=recordTime(remote)){
+   state.sync.syncedHashes[key]=recordHash(remoteRecord(kind,after).data);
+   delete state.sync.pending[key];
+  }else if(beforeHash&&beforeHash!==state.sync.syncedHashes[key]){
+   state.sync.pending[key]=recordTime(after);
+  }
+ }
+ if(changed){persistLocal();if(currentUser())render()}
+ return changed;
+}
+function applyRemotePhotos(docs){
+ let changed=false;
+ for(const d of docs){
+  if(!SYNC_KINDS.includes(d.kind)||!d.data)continue;
+  const local=findRecord(d.kind,d.recordId);
+  if(!local)continue;
+  const key=d.kind+'_'+d.recordId;
+  if(local.photo!==d.data&&(recordTime(local)<=Number(d.updatedAtMs||0)||!isDataPhoto(local.photo))){
+   local.photo=d.data;changed=true;
+  }
+  if(local.photo===d.data)state.sync.photoHashes[key]=recordHash(d.data);
+ }
+ if(changed){persistLocal();if(currentUser())render()}
+}
+function stopSyncSubscriptions(){
+ for(const u of syncUnsubs)try{u()}catch{}
+ syncUnsubs=[];syncRemoteReady=false;
+}
+function subscribeHousehold(hid){
+ stopSyncSubscriptions();
+ const {collection,onSnapshot,doc}=fb.mod;
+ let itemsReady=false,photosReady=false;
+ const maybeReady=()=>{
+  if(itemsReady&&photosReady&&!syncRemoteReady){
+   syncRemoteReady=true;
+   // Первый снимок получен: теперь безопасно заливать локальное,
+   // пустой телефон партнёра не затрёт общие данные.
+   pushLocalChanges().then(()=>{if(syncSession.status!=='error')setSyncStatus('synced')});
+  }
+ };
+ syncUnsubs.push(onSnapshot(doc(fb.db,'households',hid),snap=>{
+  const data=snap.data();if(!data)return;
+  state.sync.members=data.members||{};
+  state.sync.inviteCode=data.inviteCode||state.sync.inviteCode||'';
+  persistLocal();
+  if(currentUser())render();
+ },e=>setSyncStatus('error',String(e?.code||e))));
+ syncUnsubs.push(onSnapshot(collection(fb.db,'households',hid,'items'),snap=>{
+  applyRemoteItems(snap.docs.map(d=>d.data()));
+  state.sync.lastSyncAt=now();persistLocal();
+  itemsReady=true;maybeReady();
+  if(syncRemoteReady&&!syncBusy)setSyncStatus('synced');
+ },e=>setSyncStatus(navigator.onLine===false?'offline':'error',String(e?.code||e))));
+ syncUnsubs.push(onSnapshot(collection(fb.db,'households',hid,'photos'),snap=>{
+  applyRemotePhotos(snap.docs.map(d=>d.data()));
+  photosReady=true;maybeReady();
+ },e=>console.warn('Basics photos sync',e?.code||e)));
+}
+function makeInviteCode(){
+ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+ const bytes=new Uint8Array(8);crypto.getRandomValues(bytes);
+ return [...bytes].map(b=>alphabet[b%alphabet.length]).join('');
+}
+async function createHousehold(){
+ if(!fb||!fbUser)throw new Error('Сначала войди через Google');
+ const {doc,setDoc,serverTimestamp}=fb.mod;
+ const hid='home-'+uid();
+ const code=makeInviteCode();
+ const member={name:myName()||fbUser.displayName||'Без имени',email:fbUser.email||'',joinedAt:now()};
+ await setDoc(doc(fb.db,'households',hid),{
+  inviteCode:code,createdBy:fbUser.uid,createdAt:serverTimestamp(),
+  memberUids:[fbUser.uid],members:{[fbUser.uid]:member}});
+ await setDoc(doc(fb.db,'invites',code),{
+  householdId:hid,createdBy:fbUser.uid,createdAt:serverTimestamp(),active:true});
+ state.sync.householdId=hid;state.sync.inviteCode=code;
+ state.sync.members={[fbUser.uid]:member};
+ state.sync.migrated[hid]=now();
+ persistLocal();
+ subscribeHousehold(hid);
+ return code;
+}
+async function joinHousehold(rawCode){
+ if(!fb||!fbUser)throw new Error('Сначала войди через Google');
+ const code=String(rawCode||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(code.length<6)throw new Error('Код слишком короткий');
+ const {doc,getDoc,updateDoc,arrayUnion,serverTimestamp}=fb.mod;
+ const invite=await getDoc(doc(fb.db,'invites',code));
+ if(!invite.exists()||invite.data().active===false)throw new Error('Такого кода нет');
+ const hid=invite.data().householdId;
+ const member={name:myName()||fbUser.displayName||'Без имени',email:fbUser.email||'',joinedAt:now()};
+ await updateDoc(doc(fb.db,'households',hid),{
+  memberUids:arrayUnion(fbUser.uid),
+  ['members.'+fbUser.uid]:member,
+  updatedAt:serverTimestamp()});
+ state.sync.householdId=hid;state.sync.inviteCode=code;
+ state.sync.members={...(state.sync.members||{}),[fbUser.uid]:member};
+ persistLocal();
+ subscribeHousehold(hid);
+ return hid;
+}
+async function findMyHousehold(){
+ const {collection,query,where,getDocs,limit}=fb.mod;
+ const q=query(collection(fb.db,'households'),where('memberUids','array-contains',fbUser.uid),limit(1));
+ const snap=await getDocs(q);
+ if(snap.empty)return null;
+ const d=snap.docs[0];
+ return{id:d.id,...d.data()};
+}
+let lastAuthHandled='';
+async function afterFirebaseSignIn(user){
+ const guard=user.uid+':'+(state.sync.householdId||'');
+ if(lastAuthHandled===guard&&fbUser)return;
+ lastAuthHandled=guard;
+ fbUser=user;
+ state.sync.uid=user.uid;state.sync.email=user.email||'';
+ if(!currentUser()){
+  const googleName=(user.displayName||'').trim().split(/\s+/)[0]||'';
+  state.user={id:user.uid,name:googleName||'Без имени',chosenAt:now()};
+ }else{
+  claimOwnRecords(user.uid);
+ }
+ persistLocal();render();
+ setSyncStatus('connecting');
+ try{
+  let hid=state.sync.householdId;
+  if(!hid){
+   const found=await findMyHousehold();
+   if(found){hid=found.id;state.sync.householdId=hid;state.sync.inviteCode=found.inviteCode||'';state.sync.members=found.members||{}}
+  }
+  if(hid){persistLocal();subscribeHousehold(hid)}
+  else setSyncStatus('need-household');
+ }catch(e){
+  console.warn('Basics household lookup failed',e?.code||e);
+  setSyncStatus(navigator.onLine===false?'offline':'error',String(e?.code||e?.message||e));
+ }
+}
+async function loadFirebase(){
+ if(fb)return fb;
+ if(window.__basicsFirebaseMock){fb=window.__basicsFirebaseMock;return fb}
+ const base='https://www.gstatic.com/firebasejs/10.14.1/';
+ const [appMod,authMod,fsMod]=await Promise.all([
+  import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+ const app=appMod.initializeApp(FIREBASE_CONFIG);
+ const auth=authMod.getAuth(app);
+ try{await authMod.setPersistence(auth,authMod.browserLocalPersistence)}catch{}
+ const db=fsMod.getFirestore(app);
+ fb={app,auth,db,mod:{...authMod,...fsMod}};
+ authMod.onAuthStateChanged(auth,user=>{
+  if(user)afterFirebaseSignIn(user);
+  else{fbUser=null;stopSyncSubscriptions();setSyncStatus('local')}
+ });
+ return fb;
+}
+window.__basicsGoogleAuth=async payload=>{
+ try{
+  const data=typeof payload==='string'?JSON.parse(payload):payload;
+  if(!data?.ok||!data.idToken){showToast(data?.error==='cancelled'?'Вход отменён':'Не удалось войти через Google');return}
+  await loadFirebase();
+  const credential=fb.mod.GoogleAuthProvider.credential(data.idToken);
+  const result=await fb.mod.signInWithCredential(fb.auth,credential);
+  showToast('Вход выполнен: '+(result.user.email||''));
+  await afterFirebaseSignIn(result.user);
+ }catch(e){
+  console.warn('Basics Google sign-in failed',e?.code||e);
+  showToast('Не удалось войти через Google. Проверь сеть и попробуй ещё раз.');
+  setSyncStatus('error',String(e?.code||e?.message||e));
+ }
+};
+async function signInWithGoogle(){
+ try{
+  setSyncStatus('connecting');
+  if(window.BasicsNative&&BasicsNative.signInGoogle){
+   if(!BasicsNative.signInGoogle())showToast('Google-вход недоступен в этой версии приложения');
+   return;
+  }
+  await loadFirebase();
+  if(window.__basicsFirebaseMock){await fb.signIn();return}
+  const provider=new fb.mod.GoogleAuthProvider();
+  await fb.mod.signInWithPopup(fb.auth,provider);
+ }catch(e){
+  console.warn('Basics Google sign-in failed',e?.code||e);
+  showToast('Не удалось войти через Google');
+  setSyncStatus('error',String(e?.code||e?.message||e));
+ }
+}
+async function signOutGoogle(){
+ try{
+  if(window.BasicsNative&&BasicsNative.signOutGoogle)BasicsNative.signOutGoogle();
+  if(fb&&fb.auth)await fb.mod.signOut(fb.auth);
+ }catch(e){console.warn('Basics sign out',e?.code||e)}
+ fbUser=null;stopSyncSubscriptions();
+ state.sync.uid=null;state.sync.email='';
+ persistLocal();setSyncStatus('local');render();
+ showToast('Вы вышли из Google. Данные на телефоне остались.');
+}
+async function updateMyMemberName(name){
+ if(!fb||!fbUser||!state.sync.householdId)return;
+ try{
+  const {doc,updateDoc}=fb.mod;
+  await updateDoc(doc(fb.db,'households',state.sync.householdId),
+   {['members.'+fbUser.uid+'.name']:name});
+  if(state.sync.members[fbUser.uid])state.sync.members[fbUser.uid].name=name;
+  persistLocal();
+ }catch(e){console.warn('Basics member rename',e?.code||e)}
+}
+function syncProfileHtml(){
+ const s=state.sync||{};
+ if(!fbUser&&!s.uid){
+  return `<p class="small">Сейчас данные только на этом телефоне. Войди через Google, чтобы списки синхронизировались с партнёром. Локальные данные при входе не пропадут.</p>
+  <button type="button" class="google-btn" id="syncGoogleBtn"><span class="g">G</span> Войти через Google</button>`;
+ }
+ const members=Object.values(s.members||{});
+ let html=`<p class="small">Аккаунт: <strong>${esc(s.email||fbUser?.email||'')}</strong><br>Статус: ${esc(syncStatusText().replace('☁ ',''))}</p>`;
+ if(s.householdId){
+  html+=`<p class="small">Ваш дом${members.length?' · '+members.map(m=>esc(m.name||m.email||'')).join(' и '):''}. Код приглашения для партнёра:</p>
+  <div class="code-box" id="inviteCodeBox">${esc(s.inviteCode||'—')}</div>
+  <div class="actions"><button type="button" class="secondary" id="copyInviteBtn">Скопировать код</button><button type="button" class="secondary" id="syncNowBtn">Синхронизировать сейчас</button></div>`;
+ }else{
+  html+=`<p class="small">Создай дом и дай код партнёру, или введи код, который дал партнёр. Твои локальные данные перенесутся в дом и не пропадут.</p>
+  <div class="actions"><button type="button" class="primary" id="createHouseholdBtn">Создать наш дом</button></div>
+  <form class="form" id="joinHouseholdForm" style="margin-top:12px">
+   ${field('Код приглашения партнёра',`<input class="field" name="code" maxlength="12" autocomplete="off" placeholder="Например, AB3K9XYZ" style="text-transform:uppercase">`)}
+   <button class="secondary">Присоединиться по коду</button>
+  </form>`;
+ }
+ html+=`<div class="actions" style="margin-top:12px"><button type="button" class="ghost-btn danger" id="signOutBtn">Выйти из Google</button></div>`;
+ return html;
+}
+function bindSyncProfile(){
+ const g=document.getElementById('syncGoogleBtn');if(g)g.onclick=()=>signInWithGoogle();
+ const create=document.getElementById('createHouseholdBtn');
+ if(create)create.onclick=async()=>{
+  create.disabled=true;
+  try{const code=await createHousehold();showToast('Дом создан. Код для партнёра: '+code);render();openProfile()}
+  catch(e){showToast('Не удалось создать дом: '+(e?.message||e));create.disabled=false}
+ };
+ const join=document.getElementById('joinHouseholdForm');
+ if(join)join.onsubmit=async e=>{
+  e.preventDefault();
+  const code=new FormData(join).get('code');
+  try{await joinHousehold(code);showToast('Вы в общем доме. Синхронизация включена.');render();openProfile()}
+  catch(err){showToast('Не удалось присоединиться: '+(err?.message||err))}
+ };
+ const copy=document.getElementById('copyInviteBtn');
+ if(copy)copy.onclick=async()=>{
+  try{await navigator.clipboard.writeText(state.sync.inviteCode||'');showToast('Код скопирован')}
+  catch{showToast('Код: '+(state.sync.inviteCode||''))}
+ };
+ const nowBtn=document.getElementById('syncNowBtn');
+ if(nowBtn)nowBtn.onclick=()=>{pushLocalChanges();showToast('Синхронизирую…')};
+ const out=document.getElementById('signOutBtn');
+ if(out)out.onclick=()=>{closeModal();signOutGoogle()};
+}
+window.addEventListener('online',()=>{scheduleSyncPush()});
+window.addEventListener('offline',()=>{if(fbUser)setSyncStatus('offline')});
+// SDK грузим лениво и не блокируем старт/OTA health-check.
+setTimeout(()=>{loadFirebase().catch(e=>{console.warn('Firebase SDK load failed',e);if(state.sync?.uid)setSyncStatus('offline')})},300);
+window.__basicsSync={mergeRemoteItem,collectLocalChanges,recordHash,remoteRecord,canSyncRecord,claimOwnRecords,getState:()=>state,setStatus:setSyncStatus};
+
 render();
 if(window.__basicsShare){const p=window.__basicsShare;window.__basicsShare=null;setTimeout(()=>handleShare(p),350)}
 </script>
