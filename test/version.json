@@ -1,1 +1,1 @@
-{"build":0,"bundle":"bundle.html","mandatory":false,"minNativeShell":1,"notes":"No build published yet.","sha256":"","size":0,"version":"0.0.0"}
+{"version": "1.0.0", "build": 1, "minNativeShell": 1, "bundle": "bundle.html", "sha256": "14af0c34a668b68094e8451cf5cf5ba02f8f5db88ef7b14ece1a2c37f2b70f4d", "size": 54216, "notes": "Первая версия Basics", "mandatory": false}
