@@ -1,0 +1,24 @@
+# --- Секреты и ключи: никогда не коммитить ---
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+*-deploy
+*-deploy.pub
+.env
+.env.*
+google-services.json
+local.properties
+secrets.*
+credentials*
+
+# --- Система ---
+.DS_Store
+Thumbs.db
+*.log
+
+# ВАЖНО: test/bundle.html и stable/bundle.html — публикуемый OTA-бандл,
+# их игнорировать НЕЛЬЗЯ.
