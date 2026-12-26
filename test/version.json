@@ -1,1 +1,1 @@
-{"version": "1.2.1", "build": 4, "minNativeShell": 1, "bundle": "bundle.html", "sha256": "19a8ad40592b24ecb8abee2683b8e7332eb461c6ccaeb016fb35cad531648400", "size": 58424, "notes": "Чистый поиск фото без пустых картинок, отметка куплено во всех разделах", "mandatory": false}
+{"version": "1.2.2", "build": 5, "minNativeShell": 1, "bundle": "bundle.html", "sha256": "8b20f7b758b1653f8e8ccd32b4fe39d15b547cb0536a270ea49ed79201cb75cc", "size": 73726, "notes": "Точнее поиск фото: словарь частых запросов, контекст раздела и отсев неподходящих картинок", "mandatory": false}
