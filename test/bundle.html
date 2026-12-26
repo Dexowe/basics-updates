@@ -130,7 +130,7 @@ textarea.field{min-height:104px;resize:vertical}
 <input id="importInput" type="file" accept="application/json" hidden>
 <script>
 'use strict';
-const APP_VERSION='1.4.0';
+const APP_VERSION='1.4.1';
 const STORAGE_KEY='basics-state-v1';
 const PROFILES={danya:'Даня',bubelechek:'Бубелечек'};
 const CATEGORIES={
@@ -1401,10 +1401,19 @@ async function loadFirebase(){
  });
  return fb;
 }
+function googleAuthErrorText(code){
+ const c=String(code||'unknown');
+ if(c==='cancelled')return 'Вход отменён';
+ if(c==='api_10')return 'Google вход: ошибка 10 (конфигурация приложения)';
+ if(c.startsWith('api_'))return 'Google вход: ошибка '+c.slice(4);
+ if(c==='no_id_token')return 'Google вход: нет ID token';
+ if(c.startsWith('auth/'))return 'Firebase вход: '+c;
+ return 'Google вход: '+c;
+}
 window.__basicsGoogleAuth=async payload=>{
  try{
   const data=typeof payload==='string'?JSON.parse(payload):payload;
-  if(!data?.ok||!data.idToken){showToast(data?.error==='cancelled'?'Вход отменён':'Не удалось войти через Google');return}
+  if(!data?.ok||!data.idToken){showToast(googleAuthErrorText(data?.error));setSyncStatus('error',String(data?.error||'unknown'));return}
   await loadFirebase();
   const credential=fb.mod.GoogleAuthProvider.credential(data.idToken);
   const result=await fb.mod.signInWithCredential(fb.auth,credential);
@@ -1412,7 +1421,7 @@ window.__basicsGoogleAuth=async payload=>{
   await afterFirebaseSignIn(result.user);
  }catch(e){
   console.warn('Basics Google sign-in failed',e?.code||e);
-  showToast('Не удалось войти через Google. Проверь сеть и попробуй ещё раз.');
+  showToast(googleAuthErrorText(e?.code||e?.message||e));
   setSyncStatus('error',String(e?.code||e?.message||e));
  }
 };
@@ -1429,7 +1438,7 @@ async function signInWithGoogle(){
   await fb.mod.signInWithPopup(fb.auth,provider);
  }catch(e){
   console.warn('Basics Google sign-in failed',e?.code||e);
-  showToast('Не удалось войти через Google');
+  showToast(googleAuthErrorText(e?.code||e?.message||e));
   setSyncStatus('error',String(e?.code||e?.message||e));
  }
 }
