@@ -86,6 +86,7 @@ textarea.field{min-height:104px;resize:vertical}
 .purchase{display:flex;background:rgba(255,255,255,.90);gap:14px;align-items:center}
 .thumb{width:86px;height:86px;flex:0 0 86px;border-radius:24px;object-fit:cover;background:linear-gradient(135deg,var(--pink),#edf5df);display:grid;place-items:center;font-size:36px;overflow:hidden}
 .thumb img{width:100%;height:100%;object-fit:cover}
+.list-thumb{width:56px;height:56px;flex:0 0 56px;border-radius:18px;object-fit:cover;background:#edf5df}
 .price{font-size:20px;font-weight:950;color:var(--green2);white-space:nowrap}
 .total{display:flex;justify-content:space-between;align-items:center;background:rgba(237,245,223,.78);border-radius:24px;padding:16px 18px;margin:14px 0;font-weight:900}
 .total strong{font-size:24px;color:var(--green2)}
@@ -112,7 +113,7 @@ textarea.field{min-height:104px;resize:vertical}
 <input id="importInput" type="file" accept="application/json" hidden>
 <script>
 'use strict';
-const APP_VERSION='1.1.0';
+const APP_VERSION='1.2.0';
 const STORAGE_KEY='basics-state-v1';
 const PROFILES={danya:'Даня',bubelechek:'Бубелечек'};
 const CATEGORIES={
@@ -137,20 +138,19 @@ function uid(){return crypto.randomUUID?crypto.randomUUID():'id-'+Date.now()+'-'
 function now(){return new Date().toISOString()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function money(n){return new Intl.NumberFormat('ru-RU',{minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(n)||0)+' zł'}
-function dateRu(iso){if(!iso)return'';try{return new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric'}).format(new Date(iso))}catch{return''}}
 function baseRecord(author){const t=now();return{id:uid(),createdAt:t,updatedAt:t,deletedAt:null,author,rank:Date.now()+Math.random()}}
 function seed(){
  const s={schemaVersion:1,profile:'danya',products:[],household:[],recipes:[],home:[],wishes:[],outbox:[]};
  const add=(arr,obj)=>{arr.push(Object.assign(baseRecord(obj.author||'danya'),obj))};
- add(s.products,{name:'Ромашки',amount:1,unit:'пучок',category:'Овощи и фрукты',comment:'Если будут свежие',done:false,author:'bubelechek'});
- add(s.products,{name:'Молоко',amount:2,unit:'л',category:'Молочное и яйца',comment:'',done:false});
- add(s.products,{name:'Клубника',amount:500,unit:'г',category:'Овощи и фрукты',comment:'Для чая',done:false,author:'bubelechek'});
- add(s.household,{name:'Корм Хьюстону',amount:1,unit:'уп',category:'Для Хьюстона',comment:'Как обычно',done:false});
- add(s.household,{name:'Бумажные полотенца',amount:2,unit:'уп',category:'Бумага и расходники',comment:'',done:false,author:'bubelechek'});
- add(s.recipes,{name:'Клубничный чай',time:'10 минут',ingredients:'Клубника — 200 г\nМята — 6 листиков\nЧёрный чай — 2 ч. л.\nВода — 700 мл',method:'Заварить чай, добавить размятую клубнику и мяту. Дать настояться 5 минут.',notes:'Настя любит потеплее.',photo:'',photoCredit:'',archived:false,author:'danya'});
- add(s.home,{name:'Лампа у кресла',price:189,description:'Тёплый свет для вечернего чтения',link:'',photo:'',status:'Круто было бы',priceCheckedAt:null,author:'bubelechek'});
- add(s.wishes,{owner:'danya',name:'Наушники',price:399,description:'Для музыки дома и прогулок по Вроцлаву',link:'',photo:'',status:'ОЧЕНЬ НАДО',priceCheckedAt:null,author:'danya'});
- add(s.wishes,{owner:'bubelechek',name:'Книга про кафе',price:89,description:'Красивая, с картинками и рецептами',link:'',photo:'',status:'Круто было бы',priceCheckedAt:null,author:'bubelechek'});
+ add(s.products,{name:'Ромашки',amount:1,unit:'пучок',category:'Овощи и фрукты',comment:'Если будут свежие',photo:'',done:false,author:'bubelechek'});
+ add(s.products,{name:'Молоко',amount:2,unit:'л',category:'Молочное и яйца',comment:'',photo:'',done:false});
+ add(s.products,{name:'Клубника',amount:500,unit:'г',category:'Овощи и фрукты',comment:'Для чая',photo:'',done:false,author:'bubelechek'});
+ add(s.household,{name:'Корм Хьюстону',amount:1,unit:'уп',category:'Для Хьюстона',comment:'Как обычно',photo:'',done:false});
+ add(s.household,{name:'Бумажные полотенца',amount:2,unit:'уп',category:'Бумага и расходники',comment:'',photo:'',done:false,author:'bubelechek'});
+ add(s.recipes,{name:'Клубничный чай',time:'10 минут',ingredients:'Клубника — 200 г\nМята — 6 листиков\nЧёрный чай — 2 ч. л.\nВода — 700 мл',method:'Заварить чай, добавить размятую клубнику и мяту. Дать настояться 5 минут.',notes:'Настя любит потеплее.',photo:'',archived:false,author:'danya'});
+ add(s.home,{name:'Лампа у кресла',price:189,description:'Тёплый свет для вечернего чтения',link:'',photo:'',status:'Круто было бы',author:'bubelechek'});
+ add(s.wishes,{owner:'danya',name:'Наушники',price:399,description:'Для музыки дома и прогулок по Вроцлаву',link:'',photo:'',status:'ОЧЕНЬ НАДО',author:'danya'});
+ add(s.wishes,{owner:'bubelechek',name:'Книга про кафе',price:89,description:'Красивая, с картинками и рецептами',link:'',photo:'',status:'Круто было бы',author:'bubelechek'});
  return s;
 }
 function migrate(raw){
@@ -228,6 +228,7 @@ function listRow(kind,x,draggable){
  return `<div class="row-wrap" data-wrap="${x.id}"><div class="swipe-bg">Удалить</div>
  <article class="card list-row ${x.done?'done':''}" data-row="${x.id}" data-kind="${kind}">
   <button class="check ${x.done?'on':''}" data-check="${x.id}" aria-label="Отметить ${esc(x.name)}">${x.done?'✓':''}</button>
+  ${x.photo?`<img class="list-thumb" src="${esc(x.photo)}" alt="">`:''}
   <button class="item-main" data-edit="${x.id}"><div class="item-name">${esc(x.name)}</div>
   <div class="meta"><span class="pill">${esc(x.amount)} ${esc(x.unit)}</span><span class="pill pink">${esc(x.category)}</span>добавил(а): ${profileName(x.author)}${x.comment?`<br>${esc(x.comment)}`:''}</div></button>
   ${draggable?`<button class="handle" data-handle="${x.id}" aria-label="Перетащить ${esc(x.name)}">≡</button>`:''}
@@ -255,7 +256,7 @@ function purchaseCard(kind,x,canEdit){
   <button class="item-main" data-purchase="${x.id}"><div class="item-name">${esc(x.name)}</div>
   <div class="meta"><span class="pill ${x.status==='ОЧЕНЬ НАДО'?'rose':x.status==='куплено'?'':'pink'} status">${esc(x.status)}</span>добавил(а): ${profileName(x.author)}${locked?' · только смотреть':''}</div>
   ${x.description?`<div class="meta">${esc(x.description)}</div>`:''}
-  ${x.priceCheckedAt?`<div class="meta">Цена проверена ${dateRu(x.priceCheckedAt)}</div>`:''}</button>
+</button>
   <div><div class="price">${money(x.price)}</div>${canEdit?`<button class="handle" data-handle="${x.id}" aria-label="Перетащить ${esc(x.name)}">≡</button>`:''}</div>
  </article></div>`;
 }
@@ -343,8 +344,12 @@ function closeModal(){document.getElementById('modal').innerHTML=''}
 function field(label,inner){return `<label>${label}${inner}</label>`}
 function openListForm(kind,id){
  const x=id?findRecord(kind,id):null;
+ let photo=x?.photo||'';
  openModal(`<h2>${x?'Изменить':'Добавить'}</h2><p class="small">Количество обязательно с единицей.</p>
  <form class="form" id="listForm">
+  ${photo?`<img class="photo-preview" src="${esc(photo)}" alt="Фото">`:`<div class="photo-placeholder">${kind==='products'?'🛒':'🧺'}</div>`}
+  ${photoButtons('list')}
+  ${photoSearchHtml('list',x?.name||'',kind==='products'?'Например, молоко':'Например, корм для кота')}
   ${field('Название',`<input class="field" name="name" required value="${esc(x?.name||'')}" placeholder="Например, молоко">`)}
   <div class="grid2">${field('Количество',`<input class="field" name="amount" required inputmode="decimal" value="${esc(x?.amount??1)}">`)}
   ${field('Единица',`<select class="field" name="unit">${UNITS.map(u=>`<option ${x?.unit===u?'selected':''}>${u}</option>`).join('')}</select>`)}</div>
@@ -353,11 +358,13 @@ function openListForm(kind,id){
   <div class="actions"><button type="button" class="secondary" onclick="closeModal()">Отмена</button><button class="primary">Сохранить</button></div>
   ${x?`<button type="button" class="ghost-btn danger" id="deleteBtn">Удалить пункт</button>`:''}
  </form>`);
+ bindPhoto('list',()=>photo,v=>{photo=v;setPhotoPreview(photo,'Фото',kind==='products'?'🛒':'🧺')});
+ bindPhotoSearch('list',()=>document.querySelector('#listForm [name=name]')?.value,v=>{photo=v;setPhotoPreview(photo,'Фото',kind==='products'?'🛒':'🧺')},kind==='products');
  document.getElementById('listForm').onsubmit=e=>{
   e.preventDefault();const f=new FormData(e.target);
   const amount=Number(String(f.get('amount')).replace(',','.'));
   if(!String(f.get('name')).trim()||!(amount>0)){showToast('Нужно название и количество больше нуля');return}
-  const data={name:String(f.get('name')).trim(),amount,unit:f.get('unit'),category:f.get('category'),comment:String(f.get('comment')||'').trim(),updatedAt:now()};
+  const data={name:String(f.get('name')).trim(),amount,unit:f.get('unit'),category:f.get('category'),comment:String(f.get('comment')||'').trim(),photo,updatedAt:now()};
   if(x)Object.assign(x,data);else state[kind].push(Object.assign(baseRecord(state.profile),data,{done:false}));
   save({type:x?'update':'create',kind,id:x?.id});closeModal();render();showToast('Сохранено');
  };
@@ -373,6 +380,33 @@ function bindPhoto(prefix,get,set){
  document.querySelectorAll(`[data-photo-gallery="${prefix}"]`).forEach(b=>b.onclick=()=>pickPhoto(false,set));
  document.querySelectorAll(`[data-photo-camera="${prefix}"]`).forEach(b=>b.onclick=()=>pickPhoto(true,set));
  document.querySelectorAll(`[data-photo-remove="${prefix}"]`).forEach(b=>b.onclick=()=>set(''));
+}
+
+function photoSearchHtml(prefix,name,placeholder){
+ return `<div class="grid2"><label>Поиск фото<input class="field" id="${prefix}PhotoQuery" value="${esc(name||'')}" placeholder="${esc(placeholder||'Например, молоко')}"></label>
+ <button type="button" class="secondary" data-photo-search="${prefix}" style="align-self:end">Найти фото</button></div>
+ <div id="${prefix}PhotoResults"></div>`;
+}
+function setPhotoPreview(photo,alt,emoji){
+ const img=document.querySelector('.sheet .photo-preview,.sheet .photo-placeholder');
+ if(!img)return;
+ img.outerHTML=photo?`<img class="photo-preview" src="${esc(photo)}" alt="${esc(alt||'Фото')}">`:`<div class="photo-placeholder">${emoji||'🖼️'}</div>`;
+}
+function bindPhotoSearch(prefix,getName,onPick,food=false){
+ const btn=document.querySelector(`[data-photo-search="${prefix}"]`);if(!btn)return;
+ btn.onclick=async()=>{
+  const input=document.getElementById(prefix+'PhotoQuery');
+  const q=(input?.value||'').trim()||String(getName?.()||'').trim();
+  const box=document.getElementById(prefix+'PhotoResults');
+  if(!q){box.innerHTML='<p class="small">Сначала напиши название.</p>';return}
+  box.innerHTML='<p class="small">Ищу готовые фото…</p>';
+  try{
+   const results=await searchImages(q,food);
+   if(!results.length){box.innerHTML='<p class="small">Ничего не нашлось. Попробуй другое название, галерею или камеру.</p>';return}
+   box.innerHTML=`<p class="small">Выбери фото.</p><div class="image-results">${results.map((x,i)=>`<button type="button" data-img="${i}" aria-label="Выбрать фото"><img src="${esc(x.thumb)}" alt=""></button>`).join('')}</div>`;
+   box.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>{const x=results[Number(b.dataset.img)];onPick(x.url);box.innerHTML='<p class="small">Фото выбрано.</p>'});
+  }catch(e){box.innerHTML='<p class="small">Поиск фото сейчас недоступен. Можно выбрать из галереи или сфотографировать.</p>'}
+ };
 }
 function pickPhoto(camera,cb){
  photoCallback=cb;
@@ -399,7 +433,7 @@ document.getElementById('cameraInput').onchange=e=>handlePhotoFile(e.target.file
 function openRecipe(id){
  const r=findRecord('recipes',id);if(!r)return;
  openModal(`${r.photo?`<img class="photo-preview" src="${esc(r.photo)}" alt="${esc(r.name)}">`:`<div class="photo-placeholder">🍰</div>`}
- <h2 style="margin-top:16px">${esc(r.name)}</h2><p class="small">⏱ ${esc(r.time||'время не указано')} · добавил(а): ${profileName(r.author)}${r.photoCredit?`<br>Фото: ${esc(r.photoCredit)}`:''}</p>
+ <h2 style="margin-top:16px">${esc(r.name)}</h2><p class="small">⏱ ${esc(r.time||'время не указано')} · добавил(а): ${profileName(r.author)}</p>
  <h3>Ингредиенты</h3><p style="white-space:pre-line">${esc(r.ingredients)}</p>
  <h3>Приготовление</h3><p style="white-space:pre-line">${esc(r.method)}</p>
  ${r.notes?`<h3>Заметки</h3><p style="white-space:pre-line">${esc(r.notes)}</p>`:''}
@@ -411,15 +445,13 @@ function openRecipe(id){
 }
 function openRecipeForm(id){
  const r=id?findRecord('recipes',id):null;
- let photo=r?.photo||'', credit=r?.photoCredit||'';
+ let photo=r?.photo||'';
  const draw=()=>{
   openModal(`<h2>${r?'Изменить рецепт':'Новый рецепт'}</h2><p class="small">Фото можно найти готовое, выбрать из галереи или сфотографировать. ИИ-генерации нет.</p>
   <form class="form" id="recipeForm">
    ${photo?`<img class="photo-preview" src="${esc(photo)}" alt="Фото блюда">`:`<div class="photo-placeholder">🍰</div>`}
    ${photoButtons('recipe')}
-   <div class="grid2"><label>Поиск фото<input class="field" id="photoQuery" value="${esc(r?.name||'')}" placeholder="Например, борщ"></label>
-   <button type="button" class="secondary" id="searchPhoto" style="align-self:end">Найти фото</button></div>
-   <div id="photoResults"></div>
+   ${photoSearchHtml('recipe',r?.name||'','Например, борщ')}
    ${field('Название',`<input class="field" name="name" required value="${esc(r?.name||'')}">`)}
    ${field('Время готовки',`<input class="field" name="time" value="${esc(r?.time||'')}" placeholder="30 минут">`)}
    ${field('Ингредиенты с граммовкой',`<textarea class="field" name="ingredients" required placeholder="Картофель — 500 г&#10;Молоко — 200 мл">${esc(r?.ingredients||'')}</textarea>`)}
@@ -428,20 +460,11 @@ function openRecipeForm(id){
    <div class="actions"><button type="button" class="secondary" onclick="closeModal()">Отмена</button><button class="primary">Сохранить рецепт</button></div>
    ${r?`<div class="actions"><button type="button" class="ghost-btn" id="archiveRecipeForm">${r.archived?'Вернуть рецепт':'Убрать рецепт'}</button><button type="button" class="ghost-btn danger" id="deleteRecipe">Удалить рецепт</button></div>`:''}
   </form>`);
-  bindPhoto('recipe',()=>photo,v=>{photo=v;credit='';draw()});
-  document.getElementById('searchPhoto').onclick=async()=>{
-    const q=document.getElementById('photoQuery').value.trim()||document.querySelector('[name=name]').value.trim();
-    const box=document.getElementById('photoResults');box.innerHTML='<p class="small">Ищу готовые фото…</p>';
-    try{
-      const results=await searchFoodImages(q);
-      if(!results.length){box.innerHTML='<p class="small">Ничего не нашлось. Попробуй другое название, галерею или камеру.</p>';return}
-      box.innerHTML=`<p class="small">Выбери фото. Источник и лицензия сохранятся в рецепте.</p><div class="image-results">${results.map((x,i)=>`<button type="button" data-img="${i}" title="${esc(x.title)}"><img src="${esc(x.thumb)}" alt="${esc(x.title)}"></button>`).join('')}</div>`;
-      box.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>{const x=results[Number(b.dataset.img)];photo=x.url;credit=x.credit;draw()});
-    }catch(e){box.innerHTML='<p class="small">Поиск фото сейчас недоступен. Можно выбрать из галереи, сфотографировать или вставить ссылку на фото ниже в заметках.</p>'}
-  };
+  bindPhoto('recipe',()=>photo,v=>{photo=v;setPhotoPreview(photo,'Фото блюда','🍰')});
+  bindPhotoSearch('recipe',()=>document.querySelector('#recipeForm [name=name]')?.value,v=>{photo=v;setPhotoPreview(photo,'Фото блюда','🍰')},true);
   document.getElementById('recipeForm').onsubmit=e=>{
     e.preventDefault();const f=new FormData(e.target);
-    const data={archived:!!r?.archived,name:String(f.get('name')).trim(),time:String(f.get('time')||'').trim(),ingredients:String(f.get('ingredients')).trim(),method:String(f.get('method')).trim(),notes:String(f.get('notes')||'').trim(),photo,photoCredit:credit,updatedAt:now()};
+    const data={archived:!!r?.archived,name:String(f.get('name')).trim(),time:String(f.get('time')||'').trim(),ingredients:String(f.get('ingredients')).trim(),method:String(f.get('method')).trim(),notes:String(f.get('notes')||'').trim(),photo,updatedAt:now()};
     if(r)Object.assign(r,data);else state.recipes.push(Object.assign(baseRecord(state.profile),data));
     save({type:r?'update':'create',kind:'recipes',id:r?.id});closeModal();render();showToast('Рецепт сохранён');
   };
@@ -458,25 +481,25 @@ async function translateRuEn(text){
   return j?.responseData?.translatedText||text;
  }catch{return text}
 }
-async function searchFoodImages(query){
+async function searchImages(query,food=false){
  const en=await translateRuEn(query);
  const out=[];
  // Wikimedia Commons first: public, no key, CORS-enabled.
- for(const qtext of [...new Set([en+' food',query,en])].filter(Boolean)){
+ for(const qtext of [...new Set(food?[en+' food',query,en]:[en,query])].filter(Boolean)){
   try{
    const q=encodeURIComponent(qtext);
    const url=`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${q}&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=500&format=json&origin=*`;
    const r=await fetch(url);const j=await r.json();
-   for(const p of Object.values(j?.query?.pages||{})){const ii=p.imageinfo?.[0];if(ii?.thumburl&&/\.(jpe?g|png|webp)$/i.test(ii.url))out.push({url:ii.url,thumb:ii.thumburl,title:p.title,credit:'Wikimedia Commons · '+(ii.descriptionurl||ii.url)})}
+   for(const p of Object.values(j?.query?.pages||{})){const ii=p.imageinfo?.[0];if(ii?.thumburl&&/\.(jpe?g|png|webp)$/i.test(ii.url))out.push({url:ii.url,thumb:ii.thumburl,title:p.title})}
   }catch{}
   if(out.length>=9)break;
  }
  if(out.length<6){
-  for(const q of [...new Set([query,en,en+' food'])].filter(Boolean)){
+  for(const q of [...new Set(food?[query,en,en+' food']:[query,en])].filter(Boolean)){
    try{
     const url='https://api.openverse.org/v1/images/?q='+encodeURIComponent(q)+'&page_size=12&filter_dead=false';
     const r=await fetch(url,{headers:{Accept:'application/json'}});
-    if(r.ok){const j=await r.json();for(const x of (j.results||[])){if(x.url&&x.thumbnail)out.push({url:x.url,thumb:x.thumbnail,title:x.title||q,credit:(x.creator||'Openverse')+' · '+(x.license||'')+' · '+(x.foreign_landing_url||x.url)})}}
+    if(r.ok){const j=await r.json();for(const x of (j.results||[])){if(x.url&&x.thumbnail)out.push({url:x.url,thumb:x.thumbnail,title:x.title||q})}}
    }catch{}
    if(out.length>=9)break;
   }
@@ -488,48 +511,30 @@ function openPurchaseForm(kind,id,prefill={}){
  const owner=kind==='wishes'?(x?.owner||ui.wishOwner):null;
  const canEdit=kind!=='wishes'||owner===state.profile;
  let photo=x?.photo||prefill.photo||'';
- let priceCheckedAt=x?.priceCheckedAt||prefill.priceCheckedAt||null;
  const draw=()=>{
   openModal(`<h2>${x?esc(x.name):kind==='home'?'Покупка для дома':'Новая хотелка'}</h2>
   <p class="small">${canEdit?'Цена обязательна, только в zł. Ссылка необязательна.':'Чужая хотелка: только смотреть, менять нельзя.'}</p>
   <form class="form" id="purchaseForm">
    ${photo?`<img class="photo-preview" src="${esc(photo)}" alt="Фото покупки">`:`<div class="photo-placeholder">${kind==='home'?'🛋️':'♡'}</div>`}
    ${canEdit?photoButtons('purchase'):''}
+   ${canEdit?photoSearchHtml('purchase',x?.name||prefill.name||'',kind==='home'?'Например, лампа':'Например, наушники'):''}
    ${field('Название',`<input class="field" name="name" required ${canEdit?'':'disabled'} value="${esc(x?.name||prefill.name||'')}">`)}
    <div class="grid2">${field('Цена, zł',`<input class="field" name="price" required inputmode="decimal" ${canEdit?'':'disabled'} value="${esc(x?.price??prefill.price??'')}">`)}
    ${field('Статус',`<select class="field" name="status" ${canEdit?'':'disabled'}>${STATUSES.map(s=>`<option ${((x?.status||prefill.status||'Круто было бы')===s)?'selected':''}>${s}</option>`).join('')}</select>`)}</div>
    ${field('Описание',`<textarea class="field" name="description" ${canEdit?'':'disabled'}>${esc(x?.description||prefill.description||'')}</textarea>`)}
    ${field('Ссылка',`<input class="field" name="link" inputmode="url" ${canEdit?'':'disabled'} value="${esc(x?.link||prefill.link||'')}" placeholder="https://…">`)}
-   ${canEdit?`<button type="button" class="secondary" id="importLink">Подтянуть по ссылке</button><div id="importStatus" class="small">${priceCheckedAt?'Цена проверена '+dateRu(priceCheckedAt):''}</div>`:''}
-   ${x?.link?`<a class="ghost-btn" style="text-align:center;text-decoration:none" href="${esc(x.link)}" target="_blank" rel="noopener">Открыть ссылку</a>`:''}
+   ${(x?.link||prefill.link)?`<a class="ghost-btn" style="text-align:center;text-decoration:none" href="${esc(linkHref(x?.link||prefill.link))}" target="_blank" rel="noopener">Открыть ссылку</a>`:''}
    <div class="actions"><button type="button" class="secondary" onclick="closeModal()">Закрыть</button>${canEdit?'<button class="primary">Сохранить</button>':''}</div>
    ${x&&canEdit?`<button type="button" class="ghost-btn danger" id="deletePurchase">Удалить</button>`:''}
   </form>`);
-  if(canEdit)bindPhoto('purchase',()=>photo,v=>{photo=v;draw()});
-  const imp=document.getElementById('importLink');
-  if(imp)imp.onclick=async()=>{
-    const form=document.getElementById('purchaseForm');const link=form.link.value.trim();const status=document.getElementById('importStatus');
-    if(!link){status.textContent='Сначала вставь ссылку.';return}
-    status.textContent='Пробую подтянуть название, цену, описание и фото…';
-    imp.disabled=true;
-    try{
-      const data=await importLinkMetadata(link);
-      const filled=[];
-      if(data.name&&!form.name.value.trim()){form.name.value=data.name;filled.push('название')}
-      if(data.description&&!form.description.value.trim()){form.description.value=data.description;filled.push('описание')}
-      if(data.price){form.price.value=data.price;priceCheckedAt=now();filled.push('цена '+money(data.price))}
-      if(data.photo){photo=data.photo;filled.push('фото')}
-      status.textContent=filled.length?('Подтянулось: '+filled.join(', ')+'. Проверь и поправь вручную, если надо.'):'Страница открылась, но магазин не отдал данные товара. Впиши вручную.';
-      if(data.photo){const img=document.querySelector('.photo-preview,.photo-placeholder');if(img)img.outerHTML=`<img class="photo-preview" src="${esc(photo)}" alt="Фото покупки">`}
-    }catch(e){status.textContent=linkErrorText(e)}
-    imp.disabled=false;
-  };
+  if(canEdit){bindPhoto('purchase',()=>photo,v=>{photo=v;setPhotoPreview(photo,'Фото покупки',kind==='home'?'🛋️':'♡')});
+  bindPhotoSearch('purchase',()=>document.querySelector('#purchaseForm [name=name]')?.value,v=>{photo=v;setPhotoPreview(photo,'Фото покупки',kind==='home'?'🛋️':'♡')});}
   document.getElementById('purchaseForm').onsubmit=e=>{
     e.preventDefault();if(!canEdit)return;
     const f=new FormData(e.target);
     const price=Number(String(f.get('price')).replace(/\s/g,'').replace(',','.'));
     if(!String(f.get('name')).trim()||!(price>0)){showToast('Нужно название и цена больше нуля');return}
-    const data={name:String(f.get('name')).trim(),price,status:f.get('status'),description:String(f.get('description')||'').trim(),link:String(f.get('link')||'').trim(),photo,priceCheckedAt,updatedAt:now()};
+    const data={name:String(f.get('name')).trim(),price,status:f.get('status'),description:String(f.get('description')||'').trim(),link:String(f.get('link')||'').trim(),photo,updatedAt:now()};
     if(kind==='wishes')data.owner=owner;
     if(x)Object.assign(x,data);else state[kind].push(Object.assign(baseRecord(state.profile),data));
     save({type:x?'update':'create',kind,id:x?.id});closeModal();render();showToast('Сохранено');
@@ -538,169 +543,12 @@ function openPurchaseForm(kind,id,prefill={}){
  };
  draw();
 }
-function parsePrice(text){
- if(text==null)return null;
- let s=String(text).replace(/\u00a0/g,' ').trim();
- const m=s.match(/(\d[\d\s]*(?:[.,]\d{1,2})?)/);
- if(!m)return null;
- let n=m[1].replace(/\s/g,'');
- if(n.includes(',')&&n.includes('.'))n=n.replace(/\./g,'').replace(',','.');
- else n=n.replace(',','.');
- const v=Number(n);return Number.isFinite(v)&&v>0?v:null;
+function linkHref(raw){
+ const value=String(raw||'').trim();
+ if(!value)return '#';
+ if(/^[a-z][a-z0-9+.-]*:/i.test(value))return value;
+ return 'https://'+value.replace(/^\/\//,'');
 }
-function assertPublicUrl(raw){
- const u=new URL(raw);
- if(!['http:','https:'].includes(u.protocol))throw Object.assign(new Error('bad protocol'),{code:'bad_protocol'});
- const h=u.hostname.toLowerCase();
- if(h==='localhost'||h.endsWith('.local')||/^127\./.test(h)||/^10\./.test(h)||/^192\.168\./.test(h)||/^172\.(1[6-9]|2\d|3[01])\./.test(h)||h==='::1')throw Object.assign(new Error('private'),{code:'private'});
- return u;
-}
-function linkErrorText(e){
- const code=String(e?.code||e?.message||'');
- if(code.includes('private')||code.includes('bad protocol'))return 'Эта ссылка ведёт не на публичный магазин, подтянуть нельзя.';
- if(code.includes('403')||code.includes('429')||code.includes('blocked'))return 'Магазин заблокировал автоматическое чтение страницы. Впиши название и цену вручную, фото можно выбрать из галереи.';
- if(code.includes('404'))return 'Магазин ответил, что страницы нет. Проверь ссылку.';
- if(code.includes('timeout')||code.includes('abort'))return 'Магазин слишком долго не отвечает. Попробуй ещё раз или впиши вручную.';
- if(code.includes('too big')||code.includes('too_large'))return 'Страница магазина слишком большая для подтягивания. Впиши вручную.';
- if(code.includes('empty'))return 'Страница открылась, но данных товара в ней не нашлось. Впиши вручную.';
- return 'Не получилось подтянуть по ссылке. Проверь интернет и ссылку или впиши вручную.';
-}
-const linkCallbacks=new Map();
-window.__basicsLinkResult=(id,json)=>{
- const cb=linkCallbacks.get(id);if(!cb)return;linkCallbacks.delete(id);
- try{cb(JSON.parse(json))}catch{cb({ok:false,error:'bad_native_response'})}
-};
-function fetchViaNative(url){
- return new Promise((resolve,reject)=>{
-  if(!(window.BasicsNative&&typeof BasicsNative.fetchLink==='function')){reject(Object.assign(new Error('no_native'),{code:'no_native'}));return}
-  const id='link-'+Date.now()+'-'+Math.random().toString(16).slice(2);
-  const timer=setTimeout(()=>{linkCallbacks.delete(id);reject(Object.assign(new Error('timeout'),{code:'timeout'}))},30000);
-  linkCallbacks.set(id,result=>{clearTimeout(timer);resolve(result)});
-  try{
-   const started=BasicsNative.fetchLink(url,id);
-   if(started===false){clearTimeout(timer);linkCallbacks.delete(id);reject(Object.assign(new Error('native_rejected'),{code:'native_rejected'}))}
-  }catch(e){clearTimeout(timer);linkCallbacks.delete(id);reject(e)}
- });
-}
-async function fetchHtmlWeb(url){
- const attempts=[
-  url,
-  'https://api.allorigins.win/raw?url='+encodeURIComponent(url),
-  'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(url),
-  'https://corsproxy.io/?url='+encodeURIComponent(url),
-  'https://api.allorigins.win/get?url='+encodeURIComponent(url)
- ];
- let last;
- for(const a of attempts){
-  try{
-   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),10000);
-   const r=await fetch(a,{signal:ctl.signal,headers:{Accept:'text/html,application/xhtml+xml'}});clearTimeout(timer);
-   if(!r.ok)throw Object.assign(new Error('http '+r.status),{code:'http_'+r.status});
-   let text=await r.text();
-   if(a.includes('allorigins.win/get')){try{text=JSON.parse(text).contents||''}catch{}}
-   if(text.length>2500000)throw Object.assign(new Error('too big'),{code:'too_large'});
-   if(text.length<200)throw Object.assign(new Error('empty'),{code:'empty'});
-   return {html:text,finalUrl:url};
-  }catch(e){last=e}
- }
- throw last||Object.assign(new Error('fetch failed'),{code:'fetch_failed'});
-}
-async function fetchHtml(url){
- // Главный путь в APK v2+: нативный мост без CORS. В старом APK/браузере — прокси.
- try{
-  const result=await fetchViaNative(url);
-  if(result?.ok&&result.html)return{html:result.html,finalUrl:result.finalUrl||url};
-  const code=String(result?.error||'native_failed');
-  // Нативный мост уже сходил напрямую: его причину не маскируем ошибкой прокси.
-  throw Object.assign(new Error(code),{code});
- }catch(e){
-  if(e?.code==='private'||e?.code==='bad_protocol')throw e;
-  if(window.BasicsNative&&typeof BasicsNative.fetchLink==='function'&&e?.code&&e.code!=='no_native')throw e;
-  return fetchHtmlWeb(url);
- }
-}
-function cleanImportedName(name,doc){
- let n=String(name||'').replace(/\s+/g,' ').trim();
- const site=doc.querySelector('meta[property="og:site_name"]')?.getAttribute('content')?.trim();
- for(const tail of [site,'IKEA','Allegro','Media Expert','x-kom.pl','Leroy Merlin','Castorama'].filter(Boolean)){
-  const re=new RegExp('\\s*[|\\-–—]\\s*'+tail.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'.*$','i');
-  if(re.test(n)&&n.replace(re,'').length>=3)n=n.replace(re,'').trim();
- }
- return n.slice(0,160);
-}
-function parseLinkMetadata(html,baseUrl){
- const doc=new DOMParser().parseFromString(html,'text/html');
- const meta=(sel)=>doc.querySelector(sel)?.getAttribute('content')?.trim()||'';
- const attr=(sel,name)=>doc.querySelector(sel)?.getAttribute(name)?.trim()||'';
- let data={name:'',description:'',photo:'',price:null};
- const imageOf=(img)=>{
-  if(!img)return '';
-  const v=Array.isArray(img)?img[0]:img;
-  return typeof v==='string'?v:(v?.url||v?.contentUrl||'');
- };
- const offerPrice=(offer)=>{
-  if(!offer||typeof offer!=='object')return null;
-  return parsePrice(offer.price??offer.lowPrice??offer.priceSpecification?.price);
- };
- const products=[];
- for(const script of doc.querySelectorAll('script[type="application/ld+json"]')){
-  try{
-   const parsed=JSON.parse(script.textContent);
-   const queue=Array.isArray(parsed)?[...parsed]:[parsed];
-   while(queue.length){
-    const o=queue.shift();if(!o||typeof o!=='object')continue;
-    if(Array.isArray(o['@graph']))queue.push(...o['@graph']);
-    if(Array.isArray(o.itemListElement))queue.push(...o.itemListElement.map(x=>x?.item||x));
-    if(Array.isArray(o.hasVariant))queue.push(...o.hasVariant);
-    const type=Array.isArray(o['@type'])?o['@type'].join(' '):String(o['@type']||'');
-    if(/(^|\s)Product(\s|$)/.test(type)){
-      const offers=Array.isArray(o.offers)?o.offers:[o.offers];
-      let price=null;for(const offer of offers){price=offerPrice(offer);if(price)break}
-      products.push({name:o.name||'',description:o.description||'',photo:imageOf(o.image),price,url:o.url||offers.find(x=>x?.url)?.url||''});
-    }
-   }
-  }catch{}
- }
- if(products.length){
-  const pagePath=(()=>{try{return new URL(baseUrl).pathname.replace(/\/$/,'')}catch{return ''}})();
-  const titleText=(doc.querySelector('h1')?.textContent||doc.title||'').toLowerCase();
-  const score=(x)=>{
-   let n=0;
-   try{if(x.url&&new URL(x.url,baseUrl).pathname.replace(/\/$/,'')===pagePath)n+=100}catch{}
-   if(x.price)n+=20;if(x.photo)n+=10;if(x.description)n+=5;
-   const words=String(x.name).toLowerCase().split(/[^a-ząćęłńóśźż0-9]+/i).filter(w=>w.length>2);
-   n+=words.filter(w=>titleText.includes(w)).length*3;
-   return n;
-  };
-  products.sort((a,b)=>score(b)-score(a));
-  const best=products[0];
-  data.name=best.name||'';data.description=best.description||'';data.photo=best.photo||'';data.price=best.price;
- }
- data.name=data.name||meta('meta[property="og:title"]')||meta('meta[name="twitter:title"]')||attr('[itemprop="name"]','content')||doc.querySelector('h1')?.textContent?.trim()||doc.title||'';
- data.description=data.description||meta('meta[property="og:description"]')||meta('meta[name="twitter:description"]')||meta('meta[name="description"]')||attr('[itemprop="description"]','content')||'';
- data.photo=data.photo||meta('meta[property="og:image"]')||meta('meta[property="og:image:secure_url"]')||meta('meta[name="twitter:image"]')||attr('[itemprop="image"]','content')||attr('[itemprop="image"]','src')||'';
- data.price=data.price
-  ||parsePrice(meta('meta[property="product:price:amount"]'))
-  ||parsePrice(meta('meta[name="twitter:data1"]'))
-  ||parsePrice(attr('[itemprop="price"]','content'))
-  ||parsePrice(doc.querySelector('[itemprop="price"]')?.textContent)
-  ||parsePrice(attr('[data-price]','data-price'))
-  ||parsePrice(doc.querySelector('[class*="price" i],[id*="price" i]')?.textContent);
- if(data.photo){try{data.photo=new URL(data.photo,baseUrl).href}catch{data.photo=''}}
- if(data.photo&&!/^https?:\/\//i.test(data.photo))data.photo='';
- data.name=cleanImportedName(data.name,doc);
- data.description=String(data.description).replace(/\s+/g,' ').trim().slice(0,500);
- return data;
-}
-async function importLinkMetadata(raw){
- const u=assertPublicUrl(raw);
- const {html,finalUrl}=await fetchHtml(u.href);
- const data=parseLinkMetadata(html,finalUrl||u.href);
- if(!data.name&&!data.price&&!data.photo&&!data.description)throw Object.assign(new Error('empty metadata'),{code:'empty'});
- return data;
-}
-window.__basicsParseLinkMetadata=parseLinkMetadata;
-window.__basicsImportLinkMetadata=importLinkMetadata;
 function openBackup(){
  openModal(`<h2>Бэкап Basics</h2><p class="small">Экспорт сохранит все списки, рецепты, хотелки, порядок и удаления в один JSON. Фото внутри файла тоже сохранятся.</p>
  <div class="actions"><button class="primary" id="exportBtn">Скачать бэкап</button><button class="secondary" id="importBtn">Импортировать</button></div>
