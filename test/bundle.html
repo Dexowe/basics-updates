@@ -100,6 +100,17 @@ textarea.field{min-height:104px;resize:vertical}
 .mark-btn{border:1px solid #cfe3bd;background:rgba(255,255,255,.82);color:#52734a;border-radius:999px;padding:7px 10px;font-weight:800;font-size:13px;white-space:nowrap}.mark-btn.on{background:#7fb069;color:#fff;border-color:#7fb069}.purchase.bought{opacity:.68}.purchase.bought .item-name{text-decoration:line-through}.recipe-card-wrap{position:relative}.recipe-card{width:100%;text-align:left}.recipe-card.cooked{opacity:.72}.recipe-card.cooked h3{text-decoration:line-through}.recipe-mark{position:absolute;right:10px;bottom:10px;z-index:2;box-shadow:0 6px 18px rgba(90,120,70,.18)}
 .locked{opacity:.78}
 .settings-row{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.me-chip{display:flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.85);background:rgba(255,255,255,.66);backdrop-filter:blur(16px);border-radius:999px;padding:6px 14px 6px 6px;box-shadow:var(--shadow);color:var(--ink);font-weight:850;max-width:46vw}
+.me-chip .avatar{width:42px;height:42px;border-width:2px;flex:0 0 42px}
+.me-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.onboarding{min-height:calc(100vh - 150px);display:grid;place-items:center;padding:24px 0}
+.onboarding-card{width:100%;padding:30px 24px;text-align:left}
+.onboarding-card h1{font-size:40px}
+.name-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 6px}
+.name-choices button{border:1px solid var(--line);background:white;color:var(--green2);border-radius:999px;padding:15px 10px;font-weight:900}
+.name-choices button.active{background:var(--green);border-color:var(--green);color:white}
+.profile-head{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.profile-head .avatar{width:58px;height:58px;font-size:24px;flex:0 0 58px}
 @media(max-width:390px){h1{font-size:38px}.app{padding-left:14px;padding-right:14px}.thumb{width:72px;height:72px;flex-basis:72px}.price{font-size:17px}.bottom-nav button{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -114,7 +125,7 @@ textarea.field{min-height:104px;resize:vertical}
 <input id="importInput" type="file" accept="application/json" hidden>
 <script>
 'use strict';
-const APP_VERSION='1.2.3';
+const APP_VERSION='1.3.0';
 const STORAGE_KEY='basics-state-v1';
 const PROFILES={danya:'Даня',bubelechek:'Бубелечек'};
 const CATEGORIES={
@@ -130,7 +141,7 @@ const SECTIONS=[
  {id:'home',label:'Дом',icon:'🛋️',title:'Дом',sub:'Крупные покупки для дома'},
  {id:'wishes',label:'Хотелки',icon:'♡',title:'Хотелки',sub:'Маленькие мечты, у каждого свои'}
 ];
-let ui={section:SECTIONS.some(s=>s.id===location.hash.slice(1))?location.hash.slice(1):'products',mode:'all',query:'',wishOwner:'danya',recipeQuery:'',recipesArchived:false};
+let ui={section:SECTIONS.some(s=>s.id===location.hash.slice(1))?location.hash.slice(1):'products',mode:'all',query:'',wishView:'mine',recipeQuery:'',recipesArchived:false};
 let photoCallback=null;
 let lastUndo=null;
 let toastTimer=null;
@@ -139,32 +150,69 @@ function uid(){return crypto.randomUUID?crypto.randomUUID():'id-'+Date.now()+'-'
 function now(){return new Date().toISOString()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function money(n){return new Intl.NumberFormat('ru-RU',{minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(n)||0)+' zł'}
-function baseRecord(author){const t=now();return{id:uid(),createdAt:t,updatedAt:t,deletedAt:null,author,rank:Date.now()+Math.random()}}
-function seed(){
- const s={schemaVersion:1,profile:'danya',products:[],household:[],recipes:[],home:[],wishes:[],outbox:[]};
- const add=(arr,obj)=>{arr.push(Object.assign(baseRecord(obj.author||'danya'),obj))};
- add(s.products,{name:'Ромашки',amount:1,unit:'пучок',category:'Овощи и фрукты',comment:'Если будут свежие',photo:'',done:false,author:'bubelechek'});
- add(s.products,{name:'Молоко',amount:2,unit:'л',category:'Молочное и яйца',comment:'',photo:'',done:false});
- add(s.products,{name:'Клубника',amount:500,unit:'г',category:'Овощи и фрукты',comment:'Для чая',photo:'',done:false,author:'bubelechek'});
- add(s.household,{name:'Корм Хьюстону',amount:1,unit:'уп',category:'Для Хьюстона',comment:'Как обычно',photo:'',done:false});
- add(s.household,{name:'Бумажные полотенца',amount:2,unit:'уп',category:'Бумага и расходники',comment:'',photo:'',done:false,author:'bubelechek'});
- add(s.recipes,{name:'Клубничный чай',time:'10 минут',ingredients:'Клубника — 200 г\nМята — 6 листиков\nЧёрный чай — 2 ч. л.\nВода — 700 мл',method:'Заварить чай, добавить размятую клубнику и мяту. Дать настояться 5 минут.',notes:'Настя любит потеплее.',photo:'',archived:false,author:'danya'});
- add(s.home,{name:'Лампа у кресла',price:189,description:'Тёплый свет для вечернего чтения',link:'',photo:'',status:'Круто было бы',author:'bubelechek'});
- add(s.wishes,{owner:'danya',name:'Наушники',price:399,description:'Для музыки дома и прогулок по Вроцлаву',link:'',photo:'',status:'ОЧЕНЬ НАДО',author:'danya'});
- add(s.wishes,{owner:'bubelechek',name:'Книга про кафе',price:89,description:'Красивая, с картинками и рецептами',link:'',photo:'',status:'Круто было бы',author:'bubelechek'});
- return s;
+function baseRecord(author,authorName){const t=now();return{id:uid(),createdAt:t,updatedAt:t,deletedAt:null,author,authorName:authorName||PROFILES[author]||author||'',rank:Date.now()+Math.random()}}
+function currentUser(){return state?.user&&state.user.id&&state.user.name?state.user:null}
+function myId(){return currentUser()?.id||''}
+function myName(){return currentUser()?.name||''}
+function partnerInfo(){
+ const me=myId();
+ if(me==='danya')return{id:'bubelechek',name:'Бубелечек'};
+ if(me==='bubelechek')return{id:'danya',name:'Даня'};
+ const other=alive(state?.wishes||[]).find(x=>x.owner&&x.owner!==me);
+ if(other)return{id:other.owner,name:other.ownerName||profileName(other.owner)||'Партнёр'};
+ return{id:'partner',name:'Партнёр'};
+}
+function emptyState(){
+ return{schemaVersion:3,user:null,products:[],household:[],recipes:[],home:[],wishes:[],outbox:[]};
+}
+// Демо-записи первых версий. Убираем при миграции только точные совпадения,
+// которые ни разу не редактировались (updatedAt === createdAt): изменённые
+// пользователем записи и все остальные существующие данные не трогаем.
+const LEGACY_SEED_SIGNATURES={
+ products:[
+  {name:'Ромашки',amount:1,unit:'пучок',category:'Овощи и фрукты',comment:'Если будут свежие',photo:'',done:false,author:'bubelechek'},
+  {name:'Молоко',amount:2,unit:'л',category:'Молочное и яйца',comment:'',photo:'',done:false,author:'danya'},
+  {name:'Клубника',amount:500,unit:'г',category:'Овощи и фрукты',comment:'Для чая',photo:'',done:false,author:'bubelechek'}
+ ],
+ household:[
+  {name:'Корм Хьюстону',amount:1,unit:'уп',category:'Для Хьюстона',comment:'Как обычно',photo:'',done:false,author:'danya'},
+  {name:'Бумажные полотенца',amount:2,unit:'уп',category:'Бумага и расходники',comment:'',photo:'',done:false,author:'bubelechek'}
+ ],
+ recipes:[
+  {name:'Клубничный чай',time:'10 минут',ingredients:'Клубника — 200 г\nМята — 6 листиков\nЧёрный чай — 2 ч. л.\nВода — 700 мл',method:'Заварить чай, добавить размятую клубнику и мяту. Дать настояться 5 минут.',notes:'Настя любит потеплее.',photo:'',archived:false,author:'danya'}
+ ],
+ home:[
+  {name:'Лампа у кресла',price:189,description:'Тёплый свет для вечернего чтения',link:'',photo:'',status:'Круто было бы',author:'bubelechek'}
+ ],
+ wishes:[
+  {owner:'danya',name:'Наушники',price:399,description:'Для музыки дома и прогулок по Вроцлаву',link:'',photo:'',status:'ОЧЕНЬ НАДО',author:'danya'},
+  {owner:'bubelechek',name:'Книга про кафе',price:89,description:'Красивая, с картинками и рецептами',link:'',photo:'',status:'Круто было бы',author:'bubelechek'}
+ ]
+};
+function isUntouchedLegacySeed(kind,x){
+ if(!x||x.deletedAt||x.createdAt!==x.updatedAt)return false;
+ return (LEGACY_SEED_SIGNATURES[kind]||[]).some(sig=>Object.entries(sig).every(([k,v])=>x[k]===v));
 }
 function migrate(raw){
- if(!raw||typeof raw!=='object')return seed();
- const s=Object.assign(seed(),raw);
- s.schemaVersion=2;
- for(const r of (Array.isArray(s.recipes)?s.recipes:[]))if(typeof r.archived!=='boolean')r.archived=false;
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return emptyState();
+ const previousSchema=Number(raw.schemaVersion)||1;
+ const s=Object.assign(emptyState(),raw);
  for(const k of ['products','household','recipes','home','wishes','outbox'])if(!Array.isArray(s[k]))s[k]=[];
- if(!PROFILES[s.profile])s.profile='danya';
+ for(const r of s.recipes)if(typeof r.archived!=='boolean')r.archived=false;
+ if(previousSchema<3){
+  for(const k of ['products','household','recipes','home','wishes'])
+   s[k]=s[k].filter(x=>!isUntouchedLegacySeed(k,x));
+ }
+ // Настоящий пользователь: имя выбирается при первом запуске и сохраняется.
+ // Старый тестовый profile сам по себе выбором не считается.
+ if(!(s.user&&typeof s.user==='object'&&s.user.id&&String(s.user.name||'').trim()))s.user=null;
+ else s.user={id:String(s.user.id),name:String(s.user.name).trim(),chosenAt:s.user.chosenAt||null};
+ delete s.profile;
+ s.schemaVersion=3;
  return s;
 }
 let state;
-try{state=migrate(JSON.parse(localStorage.getItem(STORAGE_KEY)||'null'))}catch{state=seed()}
+try{state=migrate(JSON.parse(localStorage.getItem(STORAGE_KEY)||'null'))}catch{state=emptyState()}
 function save(op){
  state.updatedAt=now();
  if(op)state.outbox.push(Object.assign({id:uid(),at:now(),synced:false},op));
@@ -173,29 +221,97 @@ function save(op){
 }
 function alive(arr){return arr.filter(x=>!x.deletedAt)}
 function byRank(a,b){return (a.rank||0)-(b.rank||0)||String(a.createdAt).localeCompare(String(b.createdAt))}
-function profileName(id){return PROFILES[id]||id}
+function profileName(id,record){
+ if(record?.authorName)return record.authorName;
+ if(id&&id===myId())return myName();
+ return PROFILES[id]||id||'';
+}
+function ownerName(x){return x?.ownerName||profileName(x?.owner,x)}
 function sectionInfo(){return SECTIONS.find(x=>x.id===ui.section)}
 function render(){
+ if(!currentUser()){renderOnboarding();return}
  const info=sectionInfo();
+ const initial=esc((myName().trim()[0]||'Б').toUpperCase());
  document.getElementById('app').innerHTML=`
   <header class="top">
-   <div><div class="eyebrow">Даня + Бубелечек</div><h1>${info.title} <span aria-hidden="true">✿</span></h1><p class="subtitle">${info.sub}</p></div>
-   <div class="avatars" aria-hidden="true"><div class="avatar d">Д</div><div class="avatar b">Б</div></div>
+   <div><div class="eyebrow">Basics</div><h1>${info.title} <span aria-hidden="true">✿</span></h1><p class="subtitle">${info.sub}</p></div>
+   <button class="me-chip" id="profileBtn" aria-label="Профиль и настройки"><span class="avatar d">${initial}</span><span>${esc(myName())}</span></button>
   </header>
-  <div class="profile" aria-label="Кто сейчас пользуется">
-   ${Object.entries(PROFILES).map(([id,name])=>`<button class="${state.profile===id?'active':''}" data-profile="${id}">${name}</button>`).join('')}
-  </div>
-  <div id="content">${renderSection()}</div>
-  <div class="card settings-row"><div><strong>Basics ${APP_VERSION}</strong><div class="small">Данные пока только на этом телефоне. Синхронизация позже, без дублей.</div></div><button class="ghost-btn" id="backupBtn">Бэкап</button></div>`;
+  <div id="content">${renderSection()}</div>`;
+ document.getElementById('nav').style.display='';
  document.getElementById('nav').innerHTML=SECTIONS.map(s=>`<button class="${ui.section===s.id?'active':''}" data-section="${s.id}" aria-current="${ui.section===s.id}"><span class="ico">${s.icon}</span>${s.label}</button>`).join('');
  bindCommon(); bindSection();
  window.__basicsReady=true;
  if(window.BasicsNative&&BasicsNative.healthCheck)BasicsNative.healthCheck(APP_VERSION);
 }
+function renderOnboarding(){
+ document.getElementById('nav').style.display='none';
+ document.getElementById('nav').innerHTML='';
+ document.getElementById('app').innerHTML=`
+  <div class="onboarding"><section class="card onboarding-card">
+   <div class="eyebrow">Basics</div>
+   <h1>Как тебя зовут? <span aria-hidden="true">✿</span></h1>
+   <p class="subtitle">Это имя будет стоять у твоих записей и хотелок. Чужие хотелки можно будет смотреть, а менять — только свои.</p>
+   <form class="form" id="onboardingForm">
+    <div class="name-choices">
+     <button type="button" data-name-choice="Даня">Даня</button>
+     <button type="button" data-name-choice="Бубелечек">Бубелечек</button>
+    </div>
+    ${field('Твоё имя',`<input class="field" id="onboardingName" name="name" required maxlength="40" autocomplete="name" placeholder="Например, Даня">`)}
+    <button class="primary">Начать</button>
+   </form>
+  </section></div>`;
+ const input=document.getElementById('onboardingName');
+ const syncChoices=()=>{
+  document.querySelectorAll('[data-name-choice]').forEach(b=>b.classList.toggle('active',b.dataset.nameChoice===input.value.trim()));
+ };
+ document.querySelectorAll('[data-name-choice]').forEach(b=>b.onclick=()=>{input.value=b.dataset.nameChoice;syncChoices();input.focus()});
+ input.oninput=syncChoices;
+ document.getElementById('onboardingForm').onsubmit=e=>{
+  e.preventDefault();
+  const name=input.value.trim().replace(/\s+/g,' ');
+  if(!name){showToast('Напиши своё имя');input.focus();return}
+  const knownId=Object.entries(PROFILES).find(([,n])=>n.toLowerCase()===name.toLowerCase())?.[0];
+  state.user={id:knownId||('user-'+uid()),name,chosenAt:now()};
+  save({type:'chooseName',userId:state.user.id,name});
+  render();
+  showToast('Привет, '+name+'!');
+  if(window.__basicsPendingShare){const p=window.__basicsPendingShare;window.__basicsPendingShare=null;setTimeout(()=>handleShare(p),250)}
+ };
+ window.__basicsReady=true;
+ if(window.BasicsNative&&BasicsNative.healthCheck)BasicsNative.healthCheck(APP_VERSION);
+}
+function openProfile(){
+ const user=currentUser();if(!user)return;
+ const initial=esc((user.name.trim()[0]||'Б').toUpperCase());
+ openModal(`<div class="profile-head"><div class="avatar d">${initial}</div><div><h2 style="margin:0">${esc(user.name)}</h2><div class="small">Твои записи и хотелки подписаны этим именем.</div></div></div>
+ <form class="form" id="profileForm">
+  ${field('Имя',`<input class="field" name="name" required maxlength="40" value="${esc(user.name)}">`)}
+  <div class="actions"><button type="button" class="secondary" onclick="closeModal()">Закрыть</button><button class="primary">Сохранить имя</button></div>
+ </form>
+ <div class="section-title"><span>Данные</span></div>
+ <p class="small">Бэкап сохранит все списки, рецепты, хотелки, порядок и удаления в один JSON. Фото внутри файла тоже сохранятся.</p>
+ <div class="actions"><button class="secondary" id="exportBtn">Скачать бэкап</button><button class="secondary" id="importBtn">Импортировать</button></div>
+ <p class="small">Импорт заменит данные на этом телефоне. Перед импортом лучше скачать текущий бэкап.</p>
+ <p class="small" style="text-align:center;margin-top:18px">Basics ${APP_VERSION}</p>`);
+ document.getElementById('profileForm').onsubmit=e=>{
+  e.preventDefault();
+  const name=String(new FormData(e.target).get('name')||'').trim().replace(/\s+/g,' ');
+  if(!name)return;
+  state.user.name=name;
+  save({type:'renameUser',userId:state.user.id,name});
+  closeModal();render();showToast('Имя сохранено');
+ };
+ document.getElementById('exportBtn').onclick=exportBackup;
+ document.getElementById('importBtn').onclick=()=>document.getElementById('importInput').click();
+}
+function exportBackup(){
+ const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='basics-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
 function bindCommon(){
- document.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>{state.profile=b.dataset.profile;save();render()});
+ const pb=document.getElementById('profileBtn'); if(pb)pb.onclick=openProfile;
  document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{ui.section=b.dataset.section;ui.query='';render();window.scrollTo({top:0})});
- const bb=document.getElementById('backupBtn'); if(bb)bb.onclick=openBackup;
 }
 function renderSection(){
  if(ui.section==='products'||ui.section==='household')return renderList(ui.section);
@@ -231,7 +347,7 @@ function listRow(kind,x,draggable){
   <button class="check ${x.done?'on':''}" data-check="${x.id}" aria-label="${x.done?'Снять отметку куплено':'Отметить куплено'}: ${esc(x.name)}" title="Куплено">${x.done?'✓':''}</button>
   ${x.photo?`<img class="list-thumb" src="${esc(x.photo)}" alt="">`:''}
   <button class="item-main" data-edit="${x.id}"><div class="item-name">${esc(x.name)}</div>
-  <div class="meta">${x.done?'<span class="pill">✓ Куплено</span>':''}<span class="pill">${esc(x.amount)} ${esc(x.unit)}</span><span class="pill pink">${esc(x.category)}</span>добавил(а): ${profileName(x.author)}${x.comment?`<br>${esc(x.comment)}`:''}</div></button>
+  <div class="meta">${x.done?'<span class="pill">✓ Куплено</span>':''}<span class="pill">${esc(x.amount)} ${esc(x.unit)}</span><span class="pill pink">${esc(x.category)}</span>добавил(а): ${esc(profileName(x.author,x))}${x.comment?`<br>${esc(x.comment)}`:''}</div></button>
   ${draggable?`<button class="handle" data-handle="${x.id}" aria-label="Перетащить ${esc(x.name)}">≡</button>`:''}
  </article></div>`;
 }
@@ -245,7 +361,7 @@ function renderRecipes(){
  <div class="mode" style="margin:0 0 14px"><button data-recipes-view="main" class="${!ui.recipesArchived?'active':''}" style="flex:1">Рецепты</button><button data-recipes-view="archived" class="${ui.recipesArchived?'active':''}" style="flex:1">Убранные (${archivedCount})</button></div>
  <div class="recipe-grid">${items.length?items.map(r=>`<div class="recipe-card-wrap"><button class="card recipe-card ${r.cooked?'cooked':''}" data-recipe="${r.id}">
    ${r.photo?`<img src="${esc(r.photo)}" alt="${esc(r.name)}">`:`<div class="photo-placeholder">🍰</div>`}
-   <div class="recipe-body"><h3>${esc(r.name)}</h3><div class="meta">⏱ ${esc(r.time||'время не указано')} · добавил(а): ${profileName(r.author)}${r.archived?' · убран':''}${r.cooked?' · ✓ Приготовлено':''}</div><div class="meta">${esc((r.notes||r.ingredients||'').split('\n')[0])}</div></div>
+   <div class="recipe-body"><h3>${esc(r.name)}</h3><div class="meta">⏱ ${esc(r.time||'время не указано')} · добавил(а): ${esc(profileName(r.author,r))}${r.archived?' · убран':''}${r.cooked?' · ✓ Приготовлено':''}</div><div class="meta">${esc((r.notes||r.ingredients||'').split('\n')[0])}</div></div>
  </button><button type="button" class="mark-btn recipe-mark ${r.cooked?'on':''}" data-recipe-cooked="${r.id}" aria-label="${r.cooked?'Снять отметку приготовлено':'Отметить приготовлено'}: ${esc(r.name)}">${r.cooked?'✓ Приготовлено':'Приготовлено'}</button></div>`).join(''):`<div class="card empty"><div class="big">📖</div><strong>${ui.recipesArchived?'Убранных рецептов нет':'Рецептов пока нет'}</strong>${ui.recipesArchived?'<div class="small">Сюда попадут рецепты, убранные кнопкой «Убрать рецепт».</div>':''}</div>`}</div>
  ${ui.recipesArchived?'':'<button class="add-btn" id="addRecipe">+ Добавить рецепт</button>'}`;
 }
@@ -255,7 +371,7 @@ function purchaseCard(kind,x,canEdit){
  <article class="card purchase ${locked?'locked':''} ${x.status==='куплено'?'bought':''}" data-row="${x.id}" data-kind="${kind}">
   <div class="thumb">${x.photo?`<img src="${esc(x.photo)}" alt="${esc(x.name)}">`:(kind==='home'?'🛋️':'♡')}</div>
   <button class="item-main" data-purchase="${x.id}"><div class="item-name">${esc(x.name)}</div>
-  <div class="meta"><span class="pill ${x.status==='ОЧЕНЬ НАДО'?'rose':x.status==='куплено'?'':'pink'} status">${esc(x.status)}</span>добавил(а): ${profileName(x.author)}${locked?' · только смотреть':''}</div>
+  <div class="meta"><span class="pill ${x.status==='ОЧЕНЬ НАДО'?'rose':x.status==='куплено'?'':'pink'} status">${esc(x.status)}</span>добавил(а): ${esc(profileName(x.author,x))}${locked?' · только смотреть':''}</div>
   ${x.description?`<div class="meta">${esc(x.description)}</div>`:''}
 </button>
   <div><div class="price">${money(x.price)}</div>${canEdit?`<button type="button" class="mark-btn ${x.status==='куплено'?'on':''}" data-bought="${x.id}" data-kind="${kind}" aria-label="${x.status==='куплено'?'Снять отметку куплено':'Отметить куплено'}: ${esc(x.name)}">${x.status==='куплено'?'✓ Куплено':'Куплено'}</button><button class="handle" data-handle="${x.id}" aria-label="Перетащить ${esc(x.name)}">≡</button>`:''}</div>
@@ -278,16 +394,20 @@ function renderPurchases(kind){
  ${items.length?purchaseGroups('home',items,()=>true):`<div class="card empty"><div class="big">🏠</div><strong>Пока пусто</strong></div>`}`;
 }
 function renderWishes(){
- const owner=ui.wishOwner;
+ const partner=partnerInfo();
+ const viewingMine=ui.wishView!=='partner';
+ const owner=viewingMine?myId():partner.id;
  const items=alive(state.wishes).filter(x=>x.owner===owner);
  const total=items.filter(x=>x.status!=='куплено').reduce((s,x)=>s+Number(x.price||0),0);
- const canEdit=owner===state.profile;
- return `<div class="profile" aria-label="Чьи хотелки">
-   ${Object.entries(PROFILES).map(([id,name])=>`<button class="${owner===id?'active':''}" data-wish-owner="${id}">${name}</button>`).join('')}
+ const canEdit=viewingMine;
+ const partnerLabel=partner.name;
+ return `<div class="profile" aria-label="Чьи хотелки смотреть">
+   <button class="${viewingMine?'active':''}" data-wish-view="mine">Мои</button>
+   <button class="${!viewingMine?'active':''}" data-wish-view="partner">${esc(partnerLabel)}</button>
  </div>
- <div class="total"><span>${canEdit?'Твои хотелки':'Хотелки: '+profileName(owner)+' · только смотреть'}<br><small class="small">ещё купить</small></span><strong>${money(total)}</strong></div>
- ${canEdit?`<button class="add-btn" id="addWish">+ Добавить хотелку</button>`:`<div class="card empty">Чужие хотелки можно смотреть, но менять может только ${profileName(owner)}.</div>`}
- ${items.length?purchaseGroups('wishes',items,x=>x.owner===state.profile):`<div class="card empty"><div class="big">♡</div><strong>Пока пусто</strong></div>`}`;
+ <div class="total"><span>${canEdit?'Твои хотелки':'Хотелки: '+esc(partnerLabel)+' · только смотреть'}<br><small class="small">ещё купить</small></span><strong>${money(total)}</strong></div>
+ ${canEdit?`<button class="add-btn" id="addWish">+ Добавить хотелку</button>`:`<div class="card empty">Чужие хотелки можно смотреть, но менять может только ${esc(partnerLabel)}.</div>`}
+ ${items.length?purchaseGroups('wishes',items,x=>x.owner===myId()):`<div class="card empty"><div class="big">♡</div><strong>Пока пусто</strong></div>`}`;
 }
 function bindSection(){
  const search=document.getElementById('searchInput');
@@ -304,7 +424,7 @@ function bindSection(){
  document.querySelectorAll('[data-recipe-cooked]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleRecipeCooked(b.dataset.recipeCooked)});
  document.querySelectorAll('[data-bought]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleBought(b.dataset.kind,b.dataset.bought)});
  const ar=document.getElementById('addRecipe'); if(ar)ar.onclick=()=>openRecipeForm(null);
- document.querySelectorAll('[data-wish-owner]').forEach(b=>b.onclick=()=>{ui.wishOwner=b.dataset.wishOwner;render()});
+ document.querySelectorAll('[data-wish-view]').forEach(b=>b.onclick=()=>{ui.wishView=b.dataset.wishView;render()});
  const ap=document.getElementById('addPurchase'); if(ap)ap.onclick=()=>openPurchaseForm('home',null);
  const aw=document.getElementById('addWish'); if(aw)aw.onclick=()=>openPurchaseForm('wishes',null);
  document.querySelectorAll('[data-purchase]').forEach(b=>b.onclick=()=>openPurchaseForm(ui.section,b.dataset.purchase));
@@ -314,7 +434,7 @@ function findRecord(kind,id){return state[kind].find(x=>x.id===id)}
 function toggleDone(id){const x=findRecord(ui.section,id);if(!x)return;x.done=!x.done;x.updatedAt=now();save({type:'update',kind:ui.section,id});render()}
 function toggleBought(kind,id){
  const x=findRecord(kind,id);if(!x)return;
- if(kind==='wishes'&&x.owner!==state.profile){showToast('Чужие хотелки отмечать нельзя');return}
+ if(kind==='wishes'&&x.owner!==myId()){showToast('Чужие хотелки отмечать нельзя');return}
  if(x.status==='куплено'){x.status=x.prevStatus&&x.prevStatus!=='куплено'?x.prevStatus:'Круто было бы'}
  else{x.prevStatus=x.status;x.status='куплено'}
  x.updatedAt=now();save({type:'update',kind,id});render();
@@ -325,7 +445,7 @@ function toggleRecipeCooked(id){
 }
 function softDelete(kind,id){
  const x=findRecord(kind,id);if(!x)return;
- if(kind==='wishes'&&x.owner!==state.profile){showToast('Чужие хотелки удалять нельзя');return}
+ if(kind==='wishes'&&x.owner!==myId()){showToast('Чужие хотелки удалять нельзя');return}
  const prev=JSON.parse(JSON.stringify(x));
  x.deletedAt=now();x.updatedAt=now();save({type:'delete',kind,id});
  lastUndo=()=>{Object.assign(x,prev);x.deletedAt=null;x.updatedAt=now();save({type:'restore',kind,id});render()};
@@ -377,7 +497,7 @@ function openListForm(kind,id){
   const amount=Number(String(f.get('amount')).replace(',','.'));
   if(!String(f.get('name')).trim()||!(amount>0)){showToast('Нужно название и количество больше нуля');return}
   const data={name:String(f.get('name')).trim(),amount,unit:f.get('unit'),category:f.get('category'),comment:String(f.get('comment')||'').trim(),photo,updatedAt:now()};
-  if(x)Object.assign(x,data);else state[kind].push(Object.assign(baseRecord(state.profile),data,{done:false}));
+  if(x)Object.assign(x,data);else state[kind].push(Object.assign(baseRecord(myId(),myName()),data,{done:false}));
   save({type:x?'update':'create',kind,id:x?.id});closeModal();render();showToast('Сохранено');
  };
  const del=document.getElementById('deleteBtn');if(del)del.onclick=()=>{closeModal();softDelete(kind,id)};
@@ -445,7 +565,7 @@ document.getElementById('cameraInput').onchange=e=>handlePhotoFile(e.target.file
 function openRecipe(id){
  const r=findRecord('recipes',id);if(!r)return;
  openModal(`${r.photo?`<img class="photo-preview" src="${esc(r.photo)}" alt="${esc(r.name)}">`:`<div class="photo-placeholder">🍰</div>`}
- <h2 style="margin-top:16px">${esc(r.name)}</h2><p class="small">⏱ ${esc(r.time||'время не указано')} · добавил(а): ${profileName(r.author)}</p>
+ <h2 style="margin-top:16px">${esc(r.name)}</h2><p class="small">⏱ ${esc(r.time||'время не указано')} · добавил(а): ${esc(profileName(r.author,r))}</p>
  <h3>Ингредиенты</h3><p style="white-space:pre-line">${esc(r.ingredients)}</p>
  <h3>Приготовление</h3><p style="white-space:pre-line">${esc(r.method)}</p>
  ${r.notes?`<h3>Заметки</h3><p style="white-space:pre-line">${esc(r.notes)}</p>`:''}
@@ -477,7 +597,7 @@ function openRecipeForm(id){
   document.getElementById('recipeForm').onsubmit=e=>{
     e.preventDefault();const f=new FormData(e.target);
     const data={archived:!!r?.archived,name:String(f.get('name')).trim(),time:String(f.get('time')||'').trim(),ingredients:String(f.get('ingredients')).trim(),method:String(f.get('method')).trim(),notes:String(f.get('notes')||'').trim(),photo,updatedAt:now()};
-    if(r)Object.assign(r,data);else state.recipes.push(Object.assign(baseRecord(state.profile),data));
+    if(r)Object.assign(r,data);else state.recipes.push(Object.assign(baseRecord(myId(),myName()),data));
     save({type:r?'update':'create',kind:'recipes',id:r?.id});closeModal();render();showToast('Рецепт сохранён');
   };
   const arch=document.getElementById('archiveRecipeForm');if(arch)arch.onclick=()=>setRecipeArchived(id,!r.archived);
@@ -708,7 +828,7 @@ async function wikimediaCandidates(qtext){
  const url=`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${q}&gsrnamespace=6&gsrlimit=20&prop=imageinfo&iiprop=url|size|mime|mediatype&iiurlwidth=500&format=json&origin=*`;
  let r,j;
  for(let attempt=0;attempt<4;attempt++){
-  r=await fetch(url,{headers:{'Api-User-Agent':'Basics/1.2.3 personal app'}});if(!r.ok)throw new Error('wikimedia '+r.status);
+  r=await fetch(url,{headers:{'Api-User-Agent':'Basics/1.3.0 personal app'}});if(!r.ok)throw new Error('wikimedia '+r.status);
   j=await r.json();
   if(j?.error?.code!=='cirrussearch-too-busy-error')break;
   await new Promise(res=>setTimeout(res,1400*(attempt+1)));
@@ -828,8 +948,8 @@ async function searchImages(query,context={}){
 /* photo-search:end */
 function openPurchaseForm(kind,id,prefill={}){
  const x=id?findRecord(kind,id):null;
- const owner=kind==='wishes'?(x?.owner||ui.wishOwner):null;
- const canEdit=kind!=='wishes'||owner===state.profile;
+ const owner=kind==='wishes'?(x?.owner||myId()):null;
+ const canEdit=kind!=='wishes'||owner===myId();
  let photo=x?.photo||prefill.photo||'';
  const draw=()=>{
   openModal(`<h2>${x?esc(x.name):kind==='home'?'Покупка для дома':'Новая хотелка'}</h2>
@@ -855,8 +975,8 @@ function openPurchaseForm(kind,id,prefill={}){
     const price=Number(String(f.get('price')).replace(/\s/g,'').replace(',','.'));
     if(!String(f.get('name')).trim()||!(price>0)){showToast('Нужно название и цена больше нуля');return}
     const data={name:String(f.get('name')).trim(),price,status:f.get('status'),description:String(f.get('description')||'').trim(),link:String(f.get('link')||'').trim(),photo,updatedAt:now()};
-    if(kind==='wishes')data.owner=owner;
-    if(x)Object.assign(x,data);else state[kind].push(Object.assign(baseRecord(state.profile),data));
+    if(kind==='wishes'){data.owner=owner;data.ownerName=x?.ownerName||myName()}
+    if(x)Object.assign(x,data);else state[kind].push(Object.assign(baseRecord(myId(),myName()),data));
     save({type:x?'update':'create',kind,id:x?.id});closeModal();render();showToast('Сохранено');
   };
   const del=document.getElementById('deletePurchase');if(del)del.onclick=()=>{closeModal();softDelete(kind,id)};
@@ -868,17 +988,6 @@ function linkHref(raw){
  if(!value)return '#';
  if(/^[a-z][a-z0-9+.-]*:/i.test(value))return value;
  return 'https://'+value.replace(/^\/\//,'');
-}
-function openBackup(){
- openModal(`<h2>Бэкап Basics</h2><p class="small">Экспорт сохранит все списки, рецепты, хотелки, порядок и удаления в один JSON. Фото внутри файла тоже сохранятся.</p>
- <div class="actions"><button class="primary" id="exportBtn">Скачать бэкап</button><button class="secondary" id="importBtn">Импортировать</button></div>
- <p class="small">Импорт заменит данные на этом телефоне. Перед импортом лучше скачать текущий бэкап.</p>
- <button class="ghost-btn" onclick="closeModal()">Закрыть</button>`);
- document.getElementById('exportBtn').onclick=()=>{
-  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='basics-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
- };
- document.getElementById('importBtn').onclick=()=>document.getElementById('importInput').click();
 }
 document.getElementById('importInput').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
@@ -944,20 +1053,20 @@ function bindDrag(){
  });
 }
 function handleShare(payload){
+ if(!currentUser()){window.__basicsPendingShare=payload;render();showToast('Сначала выбери своё имя');return}
  const text=typeof payload==='string'?payload:(payload?.text||payload?.url||'');
  const url=(text.match(/https?:\/\/[^\s]+/)||[])[0]||'';
  if(!url){showToast('В ссылке не нашлось адреса');return}
  openModal(`<h2>Куда сохранить ссылку?</h2><p class="small">${esc(url)}</p>
  <div class="form">
   <button class="primary" data-share-dest="home">Дом</button>
-  <button class="secondary" data-share-dest="wishes-danya">Хотелки: Даня</button>
-  <button class="secondary" data-share-dest="wishes-bubelechek">Хотелки: Бубелечек</button>
+  <button class="secondary" data-share-dest="wishes">Мои хотелки</button>
   <button class="ghost-btn" onclick="closeModal()">Отмена</button>
  </div>`);
  document.querySelectorAll('[data-share-dest]').forEach(b=>b.onclick=()=>{
    const dest=b.dataset.shareDest;
    if(dest==='home'){ui.section='home';render();openPurchaseForm('home',null,{link:url})}
-   else{ui.section='wishes';ui.wishOwner=dest.split('-')[1];render();openPurchaseForm('wishes',null,{link:url})}
+   else{ui.section='wishes';ui.wishView='mine';render();openPurchaseForm('wishes',null,{link:url})}
  });
 }
 window.addEventListener('basics-share',e=>handleShare(e.detail));
