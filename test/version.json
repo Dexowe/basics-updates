@@ -1,1 +1,1 @@
-{"version": "1.4.3", "build": 11, "minNativeShell": 5, "bundle": "bundle.html", "sha256": "00ac226299f54a6a73c9f6aa0ab21ec95e081dbd633aa76622018acd4563f8da", "size": 101945, "notes": "Убран звук на добавлении продукта", "mandatory": false}
+{"version": "1.4.4", "build": 12, "minNativeShell": 5, "bundle": "bundle.html", "sha256": "b25d3ca06e840a9b0d8daaaf6a00006598c6494478e74e0a3291b73f79d7676d", "size": 115290, "notes": "Обрезка фото при добавлении", "mandatory": false}

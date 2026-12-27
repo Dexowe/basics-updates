@@ -116,6 +116,39 @@ textarea.field{min-height:104px;resize:vertical}
 .google-btn{width:100%;border:1px solid var(--line);background:white;color:#3c4043;border-radius:999px;padding:15px 18px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:10px}
 .google-btn .g{font-size:20px;font-weight:900;background:linear-gradient(90deg,#4285f4,#ea4335,#fbbc05,#34a853);-webkit-background-clip:text;background-clip:text;color:transparent}
 .code-box{font-size:26px;font-weight:950;letter-spacing:.18em;text-align:center;background:#eef6df;border-radius:18px;padding:14px;color:var(--green2)}
+.crop-back{position:fixed;inset:0;background:#000;z-index:90;display:flex;flex-direction:column;color:#fff}
+.crop-top{display:flex;align-items:center;gap:14px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#000}
+.crop-top h2{margin:0;font-size:19px;font-weight:650;letter-spacing:0;flex:1}
+.crop-top button{background:none;border:0;color:#fff;font:inherit;cursor:pointer;padding:6px}
+.crop-back-btn{font-size:38px;font-weight:300;line-height:1;width:40px;height:40px}
+.crop-skip{font-size:13px;color:rgba(255,255,255,.72)!important;font-weight:600}
+.crop-stage{position:relative;flex:1;overflow:hidden;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
+.crop-stage img{position:absolute;left:0;top:0;max-width:none;pointer-events:none;will-change:transform}
+.crop-frame{position:absolute;border:1px solid rgba(255,255,255,.85);box-shadow:0 0 0 9999px rgba(0,0,0,.68);cursor:move}
+.crop-frame::before,.crop-frame::after{content:"";position:absolute;pointer-events:none}
+.crop-frame::before{left:33.33%;right:33.33%;top:0;bottom:0;border-left:1px solid rgba(255,255,255,.42);border-right:1px solid rgba(255,255,255,.42)}
+.crop-frame::after{top:33.33%;bottom:33.33%;left:0;right:0;border-top:1px solid rgba(255,255,255,.42);border-bottom:1px solid rgba(255,255,255,.42)}
+.crop-handle{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;z-index:3;touch-action:none}
+.crop-handle::before,.crop-handle::after{content:"";position:absolute;background:#fff}
+.crop-handle[data-h="nw"]{left:0;top:0;cursor:nwse-resize}.crop-handle[data-h="ne"]{left:100%;top:0;cursor:nesw-resize}
+.crop-handle[data-h="se"]{left:100%;top:100%;cursor:nwse-resize}.crop-handle[data-h="sw"]{left:0;top:100%;cursor:nesw-resize}
+.crop-handle[data-h="nw"]::before,.crop-handle[data-h="ne"]::before,.crop-handle[data-h="se"]::before,.crop-handle[data-h="sw"]::before{width:26px;height:4px}
+.crop-handle[data-h="nw"]::after,.crop-handle[data-h="ne"]::after,.crop-handle[data-h="se"]::after,.crop-handle[data-h="sw"]::after{width:4px;height:26px}
+.crop-handle[data-h="nw"]::before{left:20px;top:20px}.crop-handle[data-h="nw"]::after{left:20px;top:20px}
+.crop-handle[data-h="ne"]::before{right:20px;top:20px}.crop-handle[data-h="ne"]::after{right:20px;top:20px}
+.crop-handle[data-h="se"]::before{right:20px;bottom:20px}.crop-handle[data-h="se"]::after{right:20px;bottom:20px}
+.crop-handle[data-h="sw"]::before{left:20px;bottom:20px}.crop-handle[data-h="sw"]::after{left:20px;bottom:20px}
+.crop-handle[data-h="n"]{left:50%;top:0;cursor:ns-resize}.crop-handle[data-h="s"]{left:50%;top:100%;cursor:ns-resize}
+.crop-handle[data-h="e"]{left:100%;top:50%;cursor:ew-resize}.crop-handle[data-h="w"]{left:0;top:50%;cursor:ew-resize}
+.crop-handle[data-h="n"]::before,.crop-handle[data-h="s"]::before{width:30px;height:4px;left:7px;top:20px}
+.crop-handle[data-h="e"]::before,.crop-handle[data-h="w"]::before{width:4px;height:30px;left:20px;top:7px}
+.crop-bar{background:#101010;padding:10px 14px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px}
+.crop-actions{display:flex;align-items:center;gap:2px;flex:1;overflow-x:auto;scrollbar-width:none}
+.crop-actions::-webkit-scrollbar{display:none}
+.crop-actions button{background:none;border:0;color:rgba(255,255,255,.78);font:inherit;font-size:14px;font-weight:600;padding:10px 9px;cursor:pointer;white-space:nowrap;border-radius:8px}
+.crop-actions button.active{color:#5eb5f7}
+.crop-rotate{font-size:15px!important;color:#fff!important}
+.crop-done{width:52px;height:52px;flex:0 0 52px;border:0;border-radius:50%;background:#2aabee;color:#fff;font-size:27px;line-height:1;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.45)}
 @media(max-width:390px){h1{font-size:38px}.app{padding-left:14px;padding-right:14px}.thumb{width:72px;height:72px;flex-basis:72px}.price{font-size:17px}.bottom-nav button{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -125,11 +158,12 @@ textarea.field{min-height:104px;resize:vertical}
 <nav class="bottom-nav" id="nav" aria-label="Разделы Basics"></nav>
 <div id="modal"></div>
 <div id="toast"></div>
+<div id="crop"></div>
 <input id="fileInput" type="file" accept="image/*" hidden>
 <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const APP_VERSION='1.4.3';
+const APP_VERSION='1.4.4';
 const STORAGE_KEY='basics-state-v1';
 const PROFILES={danya:'Даня',bubelechek:'Бубелечек'};
 const CATEGORIES={
@@ -168,6 +202,16 @@ function partnerInfo(){
  const other=alive(state?.wishes||[]).find(x=>x.owner&&x.owner!==me);
  if(other)return{id:other.owner,name:other.ownerName||profileName(other.owner)||'Партнёр'};
  return{id:'partner',name:'Партнёр'};
+}
+function legacyIdForName(name){const n=String(name||'').trim().toLowerCase();return Object.entries(PROFILES).find(([,v])=>v.toLowerCase()===n)?.[0]||''}
+function isMineWish(x){
+ if(!x)return false;
+ const me=myId(),syncUid=state?.sync?.uid||'';
+ if(x.owner&&(x.owner===me||(syncUid&&x.owner===syncUid)))return true;
+ const legacy=legacyIdForName(myName());
+ if(legacy&&x.owner===legacy)return true;
+ if(x.ownerName&&myName()&&x.ownerName.trim().toLowerCase()===myName().trim().toLowerCase()&&(!x.owner||PROFILES[x.owner]))return true;
+ return false;
 }
 function emptyState(){
  return{schemaVersion:4,user:null,products:[],household:[],recipes:[],home:[],wishes:[],outbox:[],sync:{uid:null,email:'',householdId:null,inviteCode:'',members:{},status:'local',lastSyncAt:null,migrated:{},pending:{},syncedHashes:{},photoHashes:{}}};
@@ -404,18 +448,19 @@ function renderPurchases(kind){
 function renderWishes(){
  const partner=partnerInfo();
  const viewingMine=ui.wishView!=='partner';
- const owner=viewingMine?myId():partner.id;
- const items=alive(state.wishes).filter(x=>x.owner===owner);
+ const allWishes=alive(state.wishes);
+ const items=allWishes.filter(x=>viewingMine?isMineWish(x):!isMineWish(x));
+ const partnerCount=allWishes.filter(x=>!isMineWish(x)).length;
  const total=items.filter(x=>x.status!=='куплено').reduce((s,x)=>s+Number(x.price||0),0);
  const canEdit=viewingMine;
  const partnerLabel=partner.name;
  return `<div class="profile" aria-label="Чьи хотелки смотреть">
    <button class="${viewingMine?'active':''}" data-wish-view="mine">Мои</button>
-   <button class="${!viewingMine?'active':''}" data-wish-view="partner">${esc(partnerLabel)}</button>
+   <button class="${!viewingMine?'active':''}" data-wish-view="partner">${esc(partnerLabel)}${partnerCount?' ('+partnerCount+')':''}</button>
  </div>
  <div class="total"><span>${canEdit?'Твои хотелки':'Хотелки: '+esc(partnerLabel)+' · только смотреть'}<br><small class="small">ещё купить</small></span><strong>${money(total)}</strong></div>
  ${canEdit?`<button class="add-btn" id="addWish">+ Добавить хотелку</button>`:`<div class="card empty">Чужие хотелки можно смотреть, но менять может только ${esc(partnerLabel)}.</div>`}
- ${items.length?purchaseGroups('wishes',items,x=>x.owner===myId()):`<div class="card empty"><div class="big">♡</div><strong>Пока пусто</strong></div>`}`;
+ ${items.length?purchaseGroups('wishes',items,x=>isMineWish(x)):`<div class="card empty"><div class="big">♡</div><strong>Пока пусто</strong></div>`}`;
 }
 function bindSection(){
  const search=document.getElementById('searchInput');
@@ -442,7 +487,7 @@ function findRecord(kind,id){return state[kind].find(x=>x.id===id)}
 function toggleDone(id){const x=findRecord(ui.section,id);if(!x)return;x.done=!x.done;x.updatedAt=now();save({type:'update',kind:ui.section,id});render()}
 function toggleBought(kind,id){
  const x=findRecord(kind,id);if(!x)return;
- if(kind==='wishes'&&x.owner!==myId()){showToast('Чужие хотелки отмечать нельзя');return}
+ if(kind==='wishes'&&!isMineWish(x)){showToast('Чужие хотелки отмечать нельзя');return}
  if(x.status==='куплено'){x.status=x.prevStatus&&x.prevStatus!=='куплено'?x.prevStatus:'Круто было бы'}
  else{x.prevStatus=x.status;x.status='куплено'}
  x.updatedAt=now();save({type:'update',kind,id});render();
@@ -453,7 +498,7 @@ function toggleRecipeCooked(id){
 }
 function softDelete(kind,id){
  const x=findRecord(kind,id);if(!x)return;
- if(kind==='wishes'&&x.owner!==myId()){showToast('Чужие хотелки удалять нельзя');return}
+ if(kind==='wishes'&&!isMineWish(x)){showToast('Чужие хотелки удалять нельзя');return}
  const prev=JSON.parse(JSON.stringify(x));
  x.deletedAt=now();x.updatedAt=now();save({type:'delete',kind,id});
  lastUndo=()=>{Object.assign(x,prev);x.deletedAt=null;x.updatedAt=now();save({type:'restore',kind,id});render()};
@@ -499,7 +544,7 @@ function openListForm(kind,id){
   <div class="actions"><button type="button" class="secondary" onclick="closeModal()">Отмена</button><button class="primary">Сохранить</button></div>
   ${x?`<button type="button" class="ghost-btn danger" id="deleteBtn">Удалить пункт</button>`:''}
  </form>`);
- bindPhotoSearch('list',()=>document.querySelector('#listForm [name=name]')?.value,v=>{photo=v;setPhotoPreview(photo,'Фото',kind==='products'?'🛒':'🧺')},()=>({section:kind,category:document.querySelector('#listForm [name=category]')?.value||''}));
+ bindPhotoSearch('list',()=>document.querySelector('#listForm [name=name]')?.value,v=>{photo=v;setPhotoPreview(photo,'Фото',kind==='products'?'🛒':'🧺')},()=>({section:kind,category:document.querySelector('#listForm [name=category]')?.value||''}),1);
  document.getElementById('listForm').onsubmit=e=>{
   e.preventDefault();const f=new FormData(e.target);
   const amount=Number(String(f.get('amount')).replace(',','.'));
@@ -516,9 +561,9 @@ function photoButtons(prefix){
   <button type="button" class="secondary" data-photo-camera="${prefix}">Сфотографировать</button>
   <button type="button" class="ghost-btn" data-photo-remove="${prefix}">Убрать фото</button></div>`;
 }
-function bindPhoto(prefix,get,set){
- document.querySelectorAll(`[data-photo-gallery="${prefix}"]`).forEach(b=>b.onclick=()=>pickPhoto(false,set));
- document.querySelectorAll(`[data-photo-camera="${prefix}"]`).forEach(b=>b.onclick=()=>pickPhoto(true,set));
+function bindPhoto(prefix,get,set,aspect=1){
+ document.querySelectorAll(`[data-photo-gallery="${prefix}"]`).forEach(b=>b.onclick=()=>pickPhoto(false,set,aspect));
+ document.querySelectorAll(`[data-photo-camera="${prefix}"]`).forEach(b=>b.onclick=()=>pickPhoto(true,set,aspect));
  document.querySelectorAll(`[data-photo-remove="${prefix}"]`).forEach(b=>b.onclick=()=>set(''));
 }
 
@@ -532,7 +577,7 @@ function setPhotoPreview(photo,alt,emoji){
  if(!img)return;
  img.outerHTML=photo?`<img class="photo-preview" src="${esc(photo)}" alt="${esc(alt||'Фото')}">`:`<div class="photo-placeholder">${emoji||'🖼️'}</div>`;
 }
-function bindPhotoSearch(prefix,getName,onPick,context={}){
+function bindPhotoSearch(prefix,getName,onPick,context={},aspect=1){
  const btn=document.querySelector(`[data-photo-search="${prefix}"]`);if(!btn)return;
  btn.onclick=async()=>{
   const input=document.getElementById(prefix+'PhotoQuery');
@@ -544,28 +589,196 @@ function bindPhotoSearch(prefix,getName,onPick,context={}){
    const results=await searchImages(q,typeof context==='function'?context():context);
    if(!results.length){box.innerHTML=`<p class="small">Ничего не нашлось. Попробуй другое название${prefix==='list'?'':', галерею или камеру'}.</p>`;return}
    box.innerHTML=`<p class="small">Выбери фото.</p><div class="image-results">${results.map((x,i)=>`<button type="button" data-img="${i}" aria-label="Выбрать фото"><img src="${esc(x.thumb)}" alt=""></button>`).join('')}</div>`;
-   box.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>{const x=results[Number(b.dataset.img)];onPick(x.thumb||x.url);box.innerHTML='<p class="small">Фото выбрано.</p>'});
+   box.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>{const x=results[Number(b.dataset.img)];openCropPhoto(x.thumb||x.url,v=>{onPick(v);box.innerHTML='<p class="small">Фото выбрано.</p>'},aspect,{remote:true})});
   }catch(e){box.innerHTML=`<p class="small">Поиск фото сейчас недоступен.${prefix==='list'?' Попробуй ещё раз позже.':' Можно выбрать из галереи или сфотографировать.'}</p>`}
  };
 }
-function pickPhoto(camera,cb){
- photoCallback=cb;
+function pickPhoto(camera,cb,aspect=1){
+ photoCallback={cb,aspect};
  const input=document.getElementById(camera?'cameraInput':'fileInput');
  input.value='';input.click();
 }
 async function handlePhotoFile(file){
  if(!file||!photoCallback)return;
- try{
-  const bmp=await createImageBitmap(file);
-  const scale=Math.min(1,720/Math.max(bmp.width,bmp.height));
-  const canvas=document.createElement('canvas');
-  canvas.width=Math.round(bmp.width*scale);canvas.height=Math.round(bmp.height*scale);
-  canvas.getContext('2d').drawImage(bmp,0,0,canvas.width,canvas.height);
-  photoCallback(canvas.toDataURL('image/jpeg',.72));
- }catch{
-  const reader=new FileReader();reader.onload=()=>photoCallback(reader.result);reader.readAsDataURL(file);
+ const {cb,aspect}=photoCallback;photoCallback=null;
+ openCropPhoto(file,cb,aspect);
+}
+function loadCropImage(src,remote){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();
+  if(remote&&/^https?:\/\//.test(src))img.crossOrigin='anonymous';
+  img.onload=()=>resolve(img);
+  img.onerror=reject;
+  img.src=src;
+ });
+}
+function compressWholePhoto(img){
+ const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;const scale=Math.min(1,720/Math.max(iw,ih));
+ const canvas=document.createElement('canvas');
+ canvas.width=Math.max(1,Math.round(iw*scale));
+ canvas.height=Math.max(1,Math.round(ih*scale));
+ canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+ return canvas.toDataURL('image/jpeg',.72);
+}
+async function openCropPhoto(source,cb,aspect=1,opts={}){
+ const isFile=typeof Blob!=='undefined'&&source instanceof Blob;
+ const src=isFile?URL.createObjectURL(source):String(source||'');
+ let img;
+ try{img=await loadCropImage(src,opts.remote)}
+ catch{
+  if(isFile)URL.revokeObjectURL(src);
+  if(opts.remote){cb(src);return}
+  showToast('Не удалось открыть фото');return;
  }
- photoCallback=null;
+ const box=document.getElementById('crop');
+ box.innerHTML=`<div class="crop-back" role="dialog" aria-modal="true" aria-label="Обрезать фото">
+  <div class="crop-top"><button type="button" class="crop-back-btn" id="cropCancel" aria-label="Отмена">‹</button><h2>Обрезать фото</h2><button type="button" class="crop-skip" id="cropSkip">Без обрезки</button></div>
+  <div class="crop-stage" id="cropStage"><img id="cropImg" alt="Фото для обрезки"><div class="crop-frame" id="cropFrame">${['nw','n','ne','e','se','s','sw','w'].map(h=>`<div class="crop-handle" data-h="${h}"></div>`).join('')}</div></div>
+  <div class="crop-bar">
+   <div class="crop-actions" id="cropChips">
+    <button type="button" class="crop-rotate" id="cropRotate" aria-label="Повернуть">⟳ Повернуть</button>
+    <button type="button" data-ratio="free" class="active">Свободно</button>
+    <button type="button" data-ratio="1">1:1</button>
+    <button type="button" data-ratio="1.3333">4:3</button>
+    <button type="button" data-ratio="1.7778">16:9</button>
+   </div>
+   <button type="button" class="crop-done" id="cropApply" aria-label="Готово">✓</button>
+  </div></div>`;
+ const stage=document.getElementById('cropStage');
+ const el=document.getElementById('cropImg');
+ const frame=document.getElementById('cropFrame');
+ el.src=src;
+ let rot=0; // 0,90,180,270
+ const dims=()=>rot%180?{w:img.naturalHeight,h:img.naturalWidth}:{w:img.naturalWidth,h:img.naturalHeight};
+ let ratio=null; // null = свободно
+ let zoom=1,ix=0,iy=0; // image offset in stage coords
+ let fx=0,fy=0,fw=0,fh=0; // frame rect
+ const sw=()=>stage.clientWidth,sh=()=>stage.clientHeight;
+ const fitScale=()=>{const d=dims();return Math.min((sw()-24)/d.w,(sh()-24)/d.h)};
+ const scale=()=>fitScale()*zoom;
+ const imgRect=()=>{const d=dims();return{x:ix,y:iy,w:d.w*scale(),h:d.h*scale()}};
+ function layoutImage(){
+  const r=imgRect();
+  el.style.width=r.w+'px';el.style.height=r.h+'px';
+  el.style.transform=`translate(${r.x}px,${r.y}px)`;
+ }
+ function layoutFrame(){
+  frame.style.left=fx+'px';frame.style.top=fy+'px';
+  frame.style.width=fw+'px';frame.style.height=fh+'px';
+ }
+ function clampFrame(){
+  const r=imgRect(),min=56;
+  fw=Math.max(min,Math.min(fw,r.w));fh=Math.max(min,Math.min(fh,r.h));
+  if(ratio){fh=fw/ratio;if(fh>r.h){fh=r.h;fw=fh*ratio}if(fh<min){fh=min;fw=fh*ratio}}
+  fx=Math.min(Math.max(fx,r.x),r.x+r.w-fw);
+  fy=Math.min(Math.max(fy,r.y),r.y+r.h-fh);
+ }
+ function resetView(){
+  zoom=1;const d=dims(),s=fitScale();
+  ix=(sw()-d.w*s)/2;iy=(sh()-d.h*s)/2;
+  const r=imgRect(),inset=Math.min(r.w,r.h)*0.07;
+  fx=r.x+inset;fy=r.y+inset;fw=r.w-inset*2;fh=r.h-inset*2;
+  if(ratio){const cx=fx+fw/2,cy=fy+fh/2;fw=Math.min(fw,fh*ratio);fh=fw/ratio;fx=cx-fw/2;fy=cy-fh/2}
+  clampFrame();layoutImage();layoutFrame();
+ }
+ resetView();
+ // --- жесты: рамка двигается изнутри, углы/края тянутся, вне рамки двигается фото, щипок — масштаб фото
+ const pointers=new Map();let mode=null,handle=null,last=null,pinchDist=0;
+ const stagePos=e=>{const r=stage.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+ stage.addEventListener('pointerdown',e=>{
+  try{stage.setPointerCapture?.(e.pointerId)}catch{}
+  const p=stagePos(e);pointers.set(e.pointerId,p);last=p;
+  if(pointers.size===2){const q=[...pointers.values()];pinchDist=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y);mode='pinch';return}
+  const h=e.target.closest?.('.crop-handle');
+  if(h){mode='resize';handle=h.dataset.h}
+  else if(p.x>=fx&&p.x<=fx+fw&&p.y>=fy&&p.y<=fy+fh)mode='move-frame';
+  else mode='pan-image';
+ });
+ stage.addEventListener('pointermove',e=>{
+  if(!pointers.has(e.pointerId))return;
+  const p=stagePos(e),prev=pointers.get(e.pointerId);
+  pointers.set(e.pointerId,p);
+  const dx=p.x-prev.x,dy=p.y-prev.y;
+  if(mode==='pinch'&&pointers.size===2){
+   const q=[...pointers.values()],dist=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y);
+   const cx=(q[0].x+q[1].x)/2,cy=(q[0].y+q[1].y)/2;
+   if(pinchDist>0){
+    const old=scale();zoom=Math.min(5,Math.max(1,zoom*dist/pinchDist));
+    const k=scale()/old;ix=cx-(cx-ix)*k;iy=cy-(cy-iy)*k;
+    layoutImage();clampFrame();layoutFrame();
+   }
+   pinchDist=dist;return;
+  }
+  if(mode==='move-frame'){fx+=dx;fy+=dy;clampFrame();layoutFrame()}
+  else if(mode==='pan-image'){ix+=dx;iy+=dy;layoutImage();clampFrame();layoutFrame()}
+  else if(mode==='resize'){
+   let x1=fx,y1=fy,x2=fx+fw,y2=fy+fh;const r=imgRect(),min=56;
+   if(handle.includes('w'))x1=Math.min(Math.max(p.x,r.x),x2-min);
+   if(handle.includes('e'))x2=Math.max(Math.min(p.x,r.x+r.w),x1+min);
+   if(handle.includes('n'))y1=Math.min(Math.max(p.y,r.y),y2-min);
+   if(handle.includes('s'))y2=Math.max(Math.min(p.y,r.y+r.h),y1+min);
+   if(ratio){
+    // держим соотношение от неподвижного угла/края
+    if(handle==='n'||handle==='s'){const w=(y2-y1)*ratio,cx=(x1+x2)/2;x1=cx-w/2;x2=cx+w/2}
+    else{const h=(x2-x1)/ratio;if(handle.includes('n'))y1=y2-h;else y2=y1+h}
+   }
+   fx=x1;fy=y1;fw=x2-x1;fh=y2-y1;clampFrame();layoutFrame();
+  }
+  last=p;
+ });
+ const endPointer=e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinchDist=0;if(!pointers.size){mode=null;handle=null}};
+ stage.addEventListener('pointerup',endPointer);
+ stage.addEventListener('pointercancel',endPointer);
+ stage.addEventListener('wheel',e=>{
+  e.preventDefault();const p=stagePos(e),old=scale();
+  zoom=Math.min(5,Math.max(1,zoom*(e.deltaY<0?1.08:0.92)));
+  const k=scale()/old;ix=p.x-(p.x-ix)*k;iy=p.y-(p.y-iy)*k;
+  layoutImage();clampFrame();layoutFrame();
+ },{passive:false});
+ document.getElementById('cropChips').addEventListener('click',e=>{
+  const b=e.target.closest('[data-ratio]');if(!b)return;
+  document.querySelectorAll('#cropChips button').forEach(x=>x.classList.toggle('active',x===b));
+  ratio=b.dataset.ratio==='free'?null:Number(b.dataset.ratio);
+  if(ratio){const cx=fx+fw/2,cy=fy+fh/2;fw=Math.min(fw,fh*ratio*1.6);fh=fw/ratio;fx=cx-fw/2;fy=cy-fh/2;clampFrame();layoutFrame()}
+ });
+ document.getElementById('cropRotate').onclick=()=>{
+  rot=(rot+90)%360;
+  // перерисовываем источник повёрнутым, чтобы экспорт и показ совпадали
+  const c=document.createElement('canvas'),d=dims();c.width=d.w;c.height=d.h;
+  const ctx=c.getContext('2d');ctx.translate(d.w/2,d.h/2);ctx.rotate(rot*Math.PI/180);
+  ctx.drawImage(img,-img.naturalWidth/2,-img.naturalHeight/2);
+  el.src=c.toDataURL('image/jpeg',.92);el.dataset.rotated='1';el._canvas=c;
+  resetView();
+ };
+ const close=()=>{box.innerHTML='';if(isFile)URL.revokeObjectURL(src)};
+ document.getElementById('cropCancel').onclick=close;
+ document.getElementById('cropSkip').onclick=()=>{
+  let value=src;
+  if(rot){try{value=compressWholePhoto(el._canvas||img)}catch{value=src}}
+  else if(!opts.remote){try{value=compressWholePhoto(img)}catch{value=src}}
+  close();cb(value);
+ };
+ document.getElementById('cropApply').onclick=()=>{
+  try{
+   const s=scale(),d=dims();
+   const sx=(fx-ix)/s,sy=(fy-iy)/s,sW=fw/s,sH=fh/s;
+   const k=Math.min(1,720/Math.max(sW,sH));
+   const outW=Math.max(1,Math.round(sW*k)),outH=Math.max(1,Math.round(sH*k));
+   const canvas=document.createElement('canvas');canvas.width=outW;canvas.height=outH;
+   const ctx=canvas.getContext('2d');
+   if(rot){
+    ctx.drawImage(el._canvas,sx,sy,sW,sH,0,0,outW,outH);
+   }else{
+    ctx.drawImage(img,sx,sy,sW,sH,0,0,outW,outH);
+   }
+   const value=canvas.toDataURL('image/jpeg',.8);
+   close();cb(value);
+  }catch{
+   close();
+   if(opts.remote){cb(src);showToast('Это фото нельзя обрезать, оставила как есть')}
+   else showToast('Не удалось обрезать фото');
+  }
+ };
 }
 document.getElementById('fileInput').onchange=e=>handlePhotoFile(e.target.files[0]);
 document.getElementById('cameraInput').onchange=e=>handlePhotoFile(e.target.files[0]);
@@ -600,8 +813,8 @@ function openRecipeForm(id){
    <div class="actions"><button type="button" class="secondary" onclick="closeModal()">Отмена</button><button class="primary">Сохранить рецепт</button></div>
    ${r?`<div class="actions"><button type="button" class="ghost-btn" id="archiveRecipeForm">${r.archived?'Вернуть рецепт':'Убрать рецепт'}</button><button type="button" class="ghost-btn danger" id="deleteRecipe">Удалить рецепт</button></div>`:''}
   </form>`);
-  bindPhoto('recipe',()=>photo,v=>{photo=v;setPhotoPreview(photo,'Фото блюда','🍰')});
-  bindPhotoSearch('recipe',()=>document.querySelector('#recipeForm [name=name]')?.value,v=>{photo=v;setPhotoPreview(photo,'Фото блюда','🍰')},{section:'recipes'});
+  bindPhoto('recipe',()=>photo,v=>{photo=v;setPhotoPreview(photo,'Фото блюда','🍰')},1.6);
+  bindPhotoSearch('recipe',()=>document.querySelector('#recipeForm [name=name]')?.value,v=>{photo=v;setPhotoPreview(photo,'Фото блюда','🍰')},{section:'recipes'},1.6);
   document.getElementById('recipeForm').onsubmit=e=>{
     e.preventDefault();const f=new FormData(e.target);
     const data={archived:!!r?.archived,name:String(f.get('name')).trim(),time:String(f.get('time')||'').trim(),ingredients:String(f.get('ingredients')).trim(),method:String(f.get('method')).trim(),notes:String(f.get('notes')||'').trim(),photo,updatedAt:now()};
@@ -956,8 +1169,8 @@ async function searchImages(query,context={}){
 /* photo-search:end */
 function openPurchaseForm(kind,id,prefill={}){
  const x=id?findRecord(kind,id):null;
- const owner=kind==='wishes'?(x?.owner||myId()):null;
- const canEdit=kind!=='wishes'||owner===myId();
+ const owner=kind==='wishes'?(x?(isMineWish(x)?(state.sync?.uid||myId()):x.owner):(state.sync?.uid||myId())):null;
+ const canEdit=kind!=='wishes'||!x||isMineWish(x);
  let photo=x?.photo||prefill.photo||'';
  const draw=()=>{
   openModal(`<h2>${x?esc(x.name):kind==='home'?'Покупка для дома':'Новая хотелка'}</h2>
@@ -975,15 +1188,15 @@ function openPurchaseForm(kind,id,prefill={}){
    <div class="actions"><button type="button" class="secondary" onclick="closeModal()">Закрыть</button>${canEdit?'<button class="primary">Сохранить</button>':''}</div>
    ${x&&canEdit?`<button type="button" class="ghost-btn danger" id="deletePurchase">Удалить</button>`:''}
   </form>`);
-  if(canEdit){bindPhoto('purchase',()=>photo,v=>{photo=v;setPhotoPreview(photo,'Фото покупки',kind==='home'?'🛋️':'♡')});
-  bindPhotoSearch('purchase',()=>document.querySelector('#purchaseForm [name=name]')?.value,v=>{photo=v;setPhotoPreview(photo,'Фото покупки',kind==='home'?'🛋️':'♡')},{section:kind});}
+  if(canEdit){bindPhoto('purchase',()=>photo,v=>{photo=v;setPhotoPreview(photo,'Фото покупки',kind==='home'?'🛋️':'♡')},1);
+  bindPhotoSearch('purchase',()=>document.querySelector('#purchaseForm [name=name]')?.value,v=>{photo=v;setPhotoPreview(photo,'Фото покупки',kind==='home'?'🛋️':'♡')},{section:kind},1);}
   document.getElementById('purchaseForm').onsubmit=e=>{
     e.preventDefault();if(!canEdit)return;
     const f=new FormData(e.target);
     const price=Number(String(f.get('price')).replace(/\s/g,'').replace(',','.'));
     if(!String(f.get('name')).trim()||!(price>0)){showToast('Нужно название и цена больше нуля');return}
     const data={name:String(f.get('name')).trim(),price,status:f.get('status'),description:String(f.get('description')||'').trim(),link:String(f.get('link')||'').trim(),photo,updatedAt:now()};
-    if(kind==='wishes'){data.owner=owner;data.ownerName=x?.ownerName||myName()}
+    if(kind==='wishes'){data.owner=owner;data.ownerName=canEdit?myName():(x?.ownerName||myName())}
     if(x)Object.assign(x,data);else state[kind].push(Object.assign(baseRecord(myId(),myName()),data));
     save({type:x?'update':'create',kind,id:x?.id});closeModal();render();showToast('Сохранено');
   };
@@ -1141,18 +1354,18 @@ function remoteRecord(kind,x){
 function canSyncRecord(kind,x){
  if(kind!=='wishes')return true;
  // Чужие хотелки не заливаем от своего имени: их зальёт владелец с его телефона.
- return x.owner===myId()||x.owner===state.sync?.uid;
+ return isMineWish(x);
 }
 function claimOwnRecords(uid){
  // При первом входе свои локальные записи переподписываем на Firebase uid,
  // чтобы правила хотелок (owner == uid) работали. Чужие не трогаем.
  const oldId=myId();
- if(!oldId||oldId===uid)return;
+ const legacy=legacyIdForName(myName());
  for(const kind of SYNC_KINDS)for(const x of state[kind]){
-  if(x.author===oldId)x.author=uid;
-  if(kind==='wishes'&&x.owner===oldId)x.owner=uid;
+  if(x.author===oldId||(legacy&&x.author===legacy))x.author=uid;
+  if(kind==='wishes'&&(x.owner===oldId||(legacy&&x.owner===legacy)||isMineWish(x))){x.owner=uid;x.ownerName=myName()||x.ownerName}
  }
- state.user.id=uid;
+ if(state.user)state.user.id=uid;
 }
 function collectLocalChanges(){
  const changes=[];
@@ -1160,6 +1373,7 @@ function collectLocalChanges(){
   if(!x.id||!canSyncRecord(kind,x))continue;
   const key=kind+'_'+x.id;
   const {data,photoData}=remoteRecord(kind,x);
+  if(kind==='wishes'&&isMineWish(x)&&state.sync?.uid){data.owner=state.sync.uid;data.ownerName=myName()||data.ownerName;if(!data.author||PROFILES[data.author])data.author=state.sync.uid}
   const hash=recordHash(data);
   const photoHash=photoData?recordHash(photoData):'';
   if(state.sync.syncedHashes[key]!==hash||state.sync.photoHashes[key]!==photoHash)
@@ -1182,7 +1396,7 @@ async function pushLocalChanges(){
   const hid=state.sync.householdId;
   for(const c of changes){
    const payload={kind:c.kind,recordId:c.id,data:c.data,updatedAtMs:c.updatedAtMs,
-    authorUid:c.data.author||fbUser.uid,ownerUid:c.kind==='wishes'?(c.data.owner||fbUser.uid):'',
+    authorUid:c.data.author||fbUser.uid,ownerUid:c.kind==='wishes'?fbUser.uid:'',
     deletedAt:c.data.deletedAt||null,serverUpdatedAt:serverTimestamp()};
    await setDoc(doc(fb.db,'households',hid,'items',c.key),payload,{merge:true});
    if(c.photoData){
@@ -1498,7 +1712,7 @@ window.addEventListener('online',()=>{scheduleSyncPush()});
 window.addEventListener('offline',()=>{if(fbUser)setSyncStatus('offline')});
 // SDK грузим лениво и не блокируем старт/OTA health-check.
 setTimeout(()=>{loadFirebase().catch(e=>{console.warn('Firebase SDK load failed',e);if(state.sync?.uid)setSyncStatus('offline')})},300);
-window.__basicsSync={mergeRemoteItem,collectLocalChanges,recordHash,remoteRecord,canSyncRecord,claimOwnRecords,getState:()=>state,setStatus:setSyncStatus};
+window.__basicsSync={mergeRemoteItem,collectLocalChanges,recordHash,remoteRecord,canSyncRecord,claimOwnRecords,isMineWish,applyRemoteItems,getState:()=>state,setStatus:setSyncStatus};
 
 render();
 if(window.__basicsShare){const p=window.__basicsShare;window.__basicsShare=null;setTimeout(()=>handleShare(p),350)}
