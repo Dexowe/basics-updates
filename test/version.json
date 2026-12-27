@@ -1,1 +1,1 @@
-{"version": "1.4.1", "build": 9, "minNativeShell": 4, "bundle": "bundle.html", "sha256": "829a824a5986d260929b1271d834038afda8e3627a4355a23e597178418975c7", "size": 103605, "notes": "Исправлен вход через Google, при ошибке показывается её код", "mandatory": false}
+{"version": "1.4.2", "build": 10, "minNativeShell": 5, "bundle": "bundle.html", "sha256": "253a2a01e7007934ac61ebdf50efddac060c489dd9697c999d9d0f555bb2b923", "size": 102122, "notes": "Убраны бэкапы и импорт, звук курва ракета на добавлении продукта", "mandatory": false}

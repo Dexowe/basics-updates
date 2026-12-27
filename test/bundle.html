@@ -127,10 +127,9 @@ textarea.field{min-height:104px;resize:vertical}
 <div id="toast"></div>
 <input id="fileInput" type="file" accept="image/*" hidden>
 <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
-<input id="importInput" type="file" accept="application/json" hidden>
 <script>
 'use strict';
-const APP_VERSION='1.4.1';
+const APP_VERSION='1.4.2';
 const STORAGE_KEY='basics-state-v1';
 const PROFILES={danya:'Даня',bubelechek:'Бубелечек'};
 const CATEGORIES={
@@ -228,7 +227,7 @@ function save(op){
  state.updatedAt=now();
  if(op)state.outbox.push(Object.assign({id:uid(),at:now(),synced:false},op));
  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}
- catch(e){showToast('Не хватило места для фото. Удали лишнее фото или сделай бэкап.')}
+ catch(e){showToast('Не хватило места для фото. Удали лишнее фото.')}
  if(typeof scheduleSyncPush==='function')scheduleSyncPush();
 }
 function alive(arr){return arr.filter(x=>!x.deletedAt)}
@@ -306,10 +305,6 @@ function openProfile(){
  </form>
  <div class="section-title"><span>Синхронизация</span></div>
  <div id="syncProfileBox">${syncProfileHtml()}</div>
- <div class="section-title"><span>Данные</span></div>
- <p class="small">Бэкап сохранит все списки, рецепты, хотелки, порядок и удаления в один JSON. Фото внутри файла тоже сохранятся.</p>
- <div class="actions"><button class="secondary" id="exportBtn">Скачать бэкап</button><button class="secondary" id="importBtn">Импортировать</button></div>
- <p class="small">Импорт заменит данные на этом телефоне. Перед импортом лучше скачать текущий бэкап.</p>
  <p class="small" style="text-align:center;margin-top:18px">Basics ${APP_VERSION}</p>`);
  document.getElementById('profileForm').onsubmit=e=>{
   e.preventDefault();
@@ -321,12 +316,9 @@ function openProfile(){
   closeModal();render();showToast('Имя сохранено');
  };
  bindSyncProfile();
- document.getElementById('exportBtn').onclick=exportBackup;
- document.getElementById('importBtn').onclick=()=>document.getElementById('importInput').click();
 }
-function exportBackup(){
- const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='basics-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+function playKurwaRaketa(){
+ try{if(window.BasicsNative&&BasicsNative.playKurwaRaketa)BasicsNative.playKurwaRaketa()}catch(e){}
 }
 function bindCommon(){
  const pb=document.getElementById('profileBtn'); if(pb)pb.onclick=openProfile;
@@ -434,7 +426,7 @@ function bindSection(){
  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{ui.mode=b.dataset.mode;render()});
  document.querySelectorAll('[data-check]').forEach(b=>b.onclick=()=>toggleDone(b.dataset.check));
  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openListForm(ui.section,b.dataset.edit));
- const add=document.getElementById('addItem'); if(add)add.onclick=()=>openListForm(ui.section,null);
+ const add=document.getElementById('addItem'); if(add)add.onclick=()=>{if(ui.section==='products')playKurwaRaketa();openListForm(ui.section,null)};
  const clear=document.getElementById('clearDone'); if(clear)clear.onclick=clearCompleted;
  const rs=document.getElementById('recipeSearch');
  if(rs)rs.oninput=()=>{ui.recipeQuery=rs.value;const pos=rs.selectionStart;render();const n=document.getElementById('recipeSearch');n.focus();n.setSelectionRange(pos,pos)};
@@ -1008,11 +1000,6 @@ function linkHref(raw){
  if(/^[a-z][a-z0-9+.-]*:/i.test(value))return value;
  return 'https://'+value.replace(/^\/\//,'');
 }
-document.getElementById('importInput').onchange=async e=>{
- const file=e.target.files[0];if(!file)return;
- try{const keepSync=state.sync;state=migrate(JSON.parse(await file.text()));state.sync=Object.assign(state.sync,keepSync);state.sync.syncedHashes={};state.sync.photoHashes={};save({type:'import'});closeModal();render();showToast('Бэкап импортирован')}
- catch{showToast('Не получилось прочитать бэкап')}
-};
 function bindSwipe(){
  document.querySelectorAll('[data-row]').forEach(row=>{
   let startX=0,startY=0,dx=0,active=false,decided=false;
