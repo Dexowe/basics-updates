@@ -129,7 +129,7 @@ textarea.field{min-height:104px;resize:vertical}
 <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const APP_VERSION='1.4.2';
+const APP_VERSION='1.4.3';
 const STORAGE_KEY='basics-state-v1';
 const PROFILES={danya:'Даня',bubelechek:'Бубелечек'};
 const CATEGORIES={
@@ -317,9 +317,6 @@ function openProfile(){
  };
  bindSyncProfile();
 }
-function playKurwaRaketa(){
- try{if(window.BasicsNative&&BasicsNative.playKurwaRaketa)BasicsNative.playKurwaRaketa()}catch(e){}
-}
 function bindCommon(){
  const pb=document.getElementById('profileBtn'); if(pb)pb.onclick=openProfile;
  document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{ui.section=b.dataset.section;ui.query='';render();window.scrollTo({top:0})});
@@ -426,7 +423,7 @@ function bindSection(){
  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{ui.mode=b.dataset.mode;render()});
  document.querySelectorAll('[data-check]').forEach(b=>b.onclick=()=>toggleDone(b.dataset.check));
  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openListForm(ui.section,b.dataset.edit));
- const add=document.getElementById('addItem'); if(add)add.onclick=()=>{if(ui.section==='products')playKurwaRaketa();openListForm(ui.section,null)};
+ const add=document.getElementById('addItem'); if(add)add.onclick=()=>openListForm(ui.section,null);
  const clear=document.getElementById('clearDone'); if(clear)clear.onclick=clearCompleted;
  const rs=document.getElementById('recipeSearch');
  if(rs)rs.oninput=()=>{ui.recipeQuery=rs.value;const pos=rs.selectionStart;render();const n=document.getElementById('recipeSearch');n.focus();n.setSelectionRange(pos,pos)};
