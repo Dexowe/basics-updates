@@ -53,7 +53,9 @@ h1{font-size:44px;line-height:1;margin:8px 0 8px;letter-spacing:-.04em}
 .pill.pink{background:var(--pink);color:#7a3550}.pill.rose{background:#f9d7e2;color:var(--rose)}
 .handle{width:44px;height:52px;flex:0 0 44px;border:0;background:transparent;color:#9db18f;font-size:28px;touch-action:none;border-radius:16px}
 .handle:active{background:rgba(125,164,83,.14);color:var(--green2)}
-.dragging{box-shadow:0 24px 55px rgba(63,77,53,.25);z-index:5}
+.dragging{box-shadow:0 24px 55px rgba(63,77,53,.25);z-index:5;background:#fffdf7}
+body.drag-active .card,body.drag-active .bottom-nav,body.drag-active .profile,body.drag-active .me-chip{backdrop-filter:none;-webkit-backdrop-filter:none}
+body.drag-active .list-row{will-change:auto}
 .placeholder{border:2px dashed rgba(93,138,60,.35);border-radius:var(--radius);margin:12px 0;background:rgba(255,255,255,.35)}
 .add-btn{width:100%;border:2px dashed rgba(93,138,60,.45);background:rgba(255,255,255,.48);color:var(--green2);border-radius:999px;padding:17px;font-weight:900;margin:16px 0}
 .ghost-btn{border:1px solid var(--line);background:rgba(255,255,255,.65);color:var(--green2);border-radius:999px;padding:11px 15px;font-weight:850}
@@ -163,7 +165,7 @@ textarea.field{min-height:104px;resize:vertical}
 <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const APP_VERSION='1.4.4';
+const APP_VERSION='1.4.5';
 const STORAGE_KEY='basics-state-v1';
 const PROFILES={danya:'Даня',bubelechek:'Бубелечек'};
 const CATEGORIES={
@@ -1237,32 +1239,89 @@ function bindDrag(){
   handle.addEventListener('pointerdown',e=>{
     e.preventDefault();e.stopPropagation();
     const row=handle.closest('[data-row]');const wrap=row.parentElement;const kind=row.dataset.kind;const id=row.dataset.row;
-    const rect=wrap.getBoundingClientRect();const startY=e.clientY;let moved=false;let currentWrap=wrap;
-    const placeholder=document.createElement('div');placeholder.className='placeholder';placeholder.style.height=rect.height+'px';
-    try{handle.setPointerCapture?.(e.pointerId)}catch{};
+    const rect=wrap.getBoundingClientRect();const startY=e.clientY;
+    let moved=false,finished=false,rafId=0,lastX=e.clientX,lastY=e.clientY;
+    let siblings=[],mids=[],targetIndex=-1,placeholder=null;
+    try{handle.setPointerCapture?.(e.pointerId)}catch{}
+    const measure=()=>{
+      // Геометрию соседей измеряем один раз в начале драга (документные координаты).
+      siblings=[...document.querySelectorAll(`[data-row][data-kind="${kind}"]`)]
+        .map(r=>r.parentElement).filter(w=>w!==wrap);
+      const sy=window.scrollY;
+      mids=siblings.map(w=>{const r=w.getBoundingClientRect();return r.top+sy+r.height/2});
+    };
+    const placePlaceholder=index=>{
+      if(index===targetIndex)return;
+      targetIndex=index;
+      if(!siblings.length)return;
+      if(index<siblings.length)siblings[index].before(placeholder);
+      else siblings[siblings.length-1].after(placeholder);
+    };
+    const frame=()=>{
+      rafId=0;
+      if(finished||!moved)return;
+      wrap.style.transform=`translateY(${lastY-startY}px)`;
+      const docY=lastY+window.scrollY;
+      let index=0;
+      while(index<mids.length&&docY>mids[index])index++;
+      placePlaceholder(index);
+      // Автоскролл у краёв: продолжаем кадры, пока палец у края.
+      let scrolled=false;
+      if(lastY<110){window.scrollBy(0,-12);scrolled=true}
+      else if(lastY>innerHeight-150){window.scrollBy(0,12);scrolled=true}
+      if(scrolled&&!finished)rafId=requestAnimationFrame(frame);
+    };
     const move=ev=>{
-      const dy=ev.clientY-startY;
-      if(!moved&&Math.abs(dy)<7)return;
-      if(!moved){moved=true;wrap.after(placeholder);wrap.style.position='fixed';wrap.style.left=rect.left+'px';wrap.style.top=rect.top+'px';wrap.style.width=rect.width+'px';wrap.style.zIndex=60;row.classList.add('dragging')}
-      wrap.style.transform=`translateY(${dy}px)`;
-      const y=ev.clientY;
-      const siblings=[...document.querySelectorAll(`[data-row][data-kind="${kind}"]`)].map(r=>r.parentElement).filter(w=>w!==wrap);
-      let placed=false;
-      for(const sib of siblings){
-        const r=sib.getBoundingClientRect();
-        if(y<r.top+r.height/2){sib.before(placeholder);placed=true;break}
+      lastX=ev.clientX;lastY=ev.clientY;
+      if(!moved){
+        if(Math.abs(lastY-startY)<7)return;
+        moved=true;
+        measure();
+        placeholder=document.createElement('div');placeholder.className='placeholder';placeholder.style.height=rect.height+'px';
+        wrap.after(placeholder);
+        wrap.style.position='fixed';wrap.style.left=rect.left+'px';wrap.style.top=rect.top+'px';wrap.style.width=rect.width+'px';wrap.style.zIndex=60;
+        row.classList.add('dragging');
+        document.body.classList.add('drag-active');
+        // Начальная позиция placeholder — на месте карточки: индекс по исходной геометрии.
+        const docY=rect.top+window.scrollY+rect.height/2;
+        let index=0;while(index<mids.length&&docY>mids[index])index++;
+        targetIndex=index;
       }
-      if(!placed&&siblings.length)siblings[siblings.length-1].after(placeholder);
-      if(y<110)window.scrollBy(0,-12);if(y>innerHeight-150)window.scrollBy(0,12);
+      if(!rafId)rafId=requestAnimationFrame(frame);
     };
     const up=()=>{
+      if(finished)return;finished=true;
       handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',up);handle.removeEventListener('pointercancel',up);
+      if(rafId)cancelAnimationFrame(rafId);
       if(!moved)return;
+      document.body.classList.remove('drag-active');
       placeholder.replaceWith(wrap);
       wrap.style.cssText='';row.classList.remove('dragging');
       const order=[...document.querySelectorAll(`[data-row][data-kind="${kind}"]`)].map(r=>r.dataset.row);
-      order.forEach((rid,i)=>{const rec=findRecord(kind,rid);if(rec){rec.rank=(i+1)*1000;rec.updatedAt=now()}});
-      save({type:'reorder',kind,ids:order});render();showToast('Порядок сохранён');
+      const rec=findRecord(kind,id);
+      if(!rec)return;
+      const pos=order.indexOf(id);
+      const prev=pos>0?findRecord(kind,order[pos-1]):null;
+      const next=pos>=0&&pos<order.length-1?findRecord(kind,order[pos+1]):null;
+      const prevRank=prev?Number(prev.rank||0):null;
+      const nextRank=next?Number(next.rank||0):null;
+      let newRank=null,renumber=false;
+      if(prevRank!==null&&nextRank!==null){
+        const gap=nextRank-prevRank,mid=prevRank+gap/2;
+        if(gap<0.001||!(mid>prevRank&&mid<nextRank))renumber=true;
+        else newRank=mid;
+      }else if(prevRank!==null)newRank=prevRank+1000;
+      else if(nextRank!==null)newRank=nextRank-1000;
+      if(renumber){
+        // Крошечный зазор между соседями: перенумеровываем видимые записи раздела.
+        order.forEach((rid,i)=>{const r=findRecord(kind,rid);if(r){r.rank=(i+1)*1000;r.updatedAt=now()}});
+        save({type:'reorder',kind,ids:order});
+      }else if(newRank!==null&&newRank!==Number(rec.rank||0)){
+        // Обычный случай: меняется только перетащенная запись — одна запись в Firestore.
+        rec.rank=newRank;rec.updatedAt=now();
+        save({type:'reorder',kind,id});
+      }else return; // позиция не изменилась — ничего не сохраняем
+      showToast('Порядок сохранён');
     };
     handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',up);handle.addEventListener('pointercancel',up);
   });

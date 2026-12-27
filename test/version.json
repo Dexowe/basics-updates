@@ -1,1 +1,1 @@
-{"version": "1.4.4", "build": 12, "minNativeShell": 5, "bundle": "bundle.html", "sha256": "b25d3ca06e840a9b0d8daaaf6a00006598c6494478e74e0a3291b73f79d7676d", "size": 115290, "notes": "Обрезка фото при добавлении", "mandatory": false}
+{"version": "1.4.5", "build": 13, "minNativeShell": 5, "bundle": "bundle.html", "sha256": "a2be17523a93e4dd3fb0dc9081e497778dc3a5989d21b08d9cc3ddeba8debec5", "size": 118234, "notes": "Перетаскивание без лагов", "mandatory": false}
