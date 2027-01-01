@@ -1,1 +1,1 @@
-{"version": "1.4.5", "build": 13, "minNativeShell": 5, "bundle": "bundle.html", "sha256": "a2be17523a93e4dd3fb0dc9081e497778dc3a5989d21b08d9cc3ddeba8debec5", "size": 118234, "notes": "Перетаскивание без лагов", "mandatory": false}
+{"version": "1.4.6", "build": 14, "minNativeShell": 5, "bundle": "bundle.html", "sha256": "d60cb2c156473fd0c78798b3c7afbb5fc500ac070706971b142e463a8bcf1718", "size": 124650, "notes": "Черновики форм не пропадают при выходе из приложения", "mandatory": false}

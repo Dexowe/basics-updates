@@ -165,8 +165,9 @@ textarea.field{min-height:104px;resize:vertical}
 <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const APP_VERSION='1.4.5';
+const APP_VERSION='1.4.6';
 const STORAGE_KEY='basics-state-v1';
+const DRAFTS_KEY='basics-drafts-v1';
 const PROFILES={danya:'Даня',bubelechek:'Бубелечек'};
 const CATEGORIES={
  products:['Овощи и фрукты','Молочное и яйца','Мясо и рыба','Хлеб и выпечка','Крупы, макароны и консервы','Заморозка','Сладости и снеки','Напитки','Соусы, масло и специи','Другое'],
@@ -276,6 +277,108 @@ function save(op){
  catch(e){showToast('Не хватило места для фото. Удали лишнее фото.')}
  if(typeof scheduleSyncPush==='function')scheduleSyncPush();
 }
+
+// --- Черновики форм ---
+// Форма живёт только в DOM модалки: если Android убьёт WebView, пока
+// пользователь смотрит рецепт в браузере, введённое пропадало. Поэтому
+// каждое изменение формы сразу пишется в localStorage (отдельно от state,
+// чтобы не попадать в синхронизацию Firebase) и восстанавливается при
+// повторном открытии той же формы. Фото хранится отдельным ключом, чтобы
+// не переписывать большую data-URL на каждое нажатие клавиши.
+let activeDraftSave=null;
+function loadDrafts(){try{const d=JSON.parse(localStorage.getItem(DRAFTS_KEY)||'{}');return d&&typeof d==='object'&&!Array.isArray(d)?d:{}}catch{return{}}}
+function draftPhotoKey(key){return DRAFTS_KEY+':photo:'+key}
+function draftGet(key){
+ const d=loadDrafts()[key];
+ if(!d||typeof d!=='object')return null;
+ let photo=null;
+ if(d.hasPhoto){try{photo=localStorage.getItem(draftPhotoKey(key))}catch{}}
+ return{fields:d.fields||{},hasPhoto:!!d.hasPhoto,photo,updatedAt:d.updatedAt||null};
+}
+function draftClear(key){
+ try{const all=loadDrafts();delete all[key];localStorage.setItem(DRAFTS_KEY,JSON.stringify(all))}catch{}
+ try{localStorage.removeItem(draftPhotoKey(key))}catch{}
+}
+function draftWrite(key,fields,hasPhoto){
+ try{const all=loadDrafts();all[key]={fields,hasPhoto:!!hasPhoto,updatedAt:now()};localStorage.setItem(DRAFTS_KEY,JSON.stringify(all));return true}catch{return false}
+}
+function draftWritePhoto(key,photo){
+ try{
+  if(photo)localStorage.setItem(draftPhotoKey(key),photo);
+  else localStorage.removeItem(draftPhotoKey(key));
+  return true;
+ }catch{return false}
+}
+function formFieldEls(form){return[...form.querySelectorAll('input,textarea,select')].filter(el=>(el.name||el.id)&&el.type!=='file'&&!el.disabled)}
+function collectFormFields(form){
+ const fields={};
+ for(const el of formFieldEls(form))fields[el.name||el.id]=el.value;
+ return fields;
+}
+// Привязывает форму к черновику key. initialPhoto — фото до восстановления,
+// setPhotoValue(v) — применить фото в форме (переменная + превью).
+// Возвращает {savePhoto,clear,restored}.
+function bindFormDraft(form,key,opts={}){
+ if(!form)return{savePhoto(){},clear(){},restored:false};
+ const initialFields=collectFormFields(form);
+ const initialPhoto=opts.initialPhoto||'';
+ const draft=draftGet(key);
+ let hasPhoto=!!draft?.hasPhoto;
+ let restored=false;
+ if(draft){
+  for(const el of formFieldEls(form)){
+   const k=el.name||el.id;
+   if(Object.prototype.hasOwnProperty.call(draft.fields,k))el.value=draft.fields[k];
+  }
+  if(draft.hasPhoto&&draft.photo!==null&&opts.setPhotoValue)opts.setPhotoValue(draft.photo||'');
+  const nowFields=collectFormFields(form);
+  restored=Object.keys(nowFields).some(k=>String(nowFields[k]??'')!==String(initialFields[k]??''))
+   ||(draft.hasPhoto&&draft.photo!==null&&(draft.photo||'')!==initialPhoto);
+ }
+ // Prefill (например, ссылка из share) важнее черновика для своих полей.
+ if(opts.prefillFields){
+  for(const el of formFieldEls(form)){
+   const k=el.name||el.id;
+   if(opts.prefillFields[k])el.value=opts.prefillFields[k];
+  }
+ }
+ const saveFields=()=>{if(form.isConnected)draftWrite(key,collectFormFields(form),hasPhoto)};
+ form.addEventListener('input',saveFields);
+ form.addEventListener('change',saveFields);
+ activeDraftSave=saveFields;
+ if(opts.prefillFields&&Object.values(opts.prefillFields).some(Boolean))saveFields();
+ if(restored){
+  const note=document.createElement('p');
+  note.className='small';note.dataset.draftNote='1';
+  note.innerHTML='Черновик восстановлен — можно продолжать. <button type="button" class="ghost-btn" data-draft-discard style="padding:2px 8px">Сбросить черновик</button>';
+  const h2=form.closest('.sheet')?.querySelector('h2');
+  if(h2)h2.after(note);else form.prepend(note);
+  note.querySelector('[data-draft-discard]').onclick=()=>{
+   draftClear(key);hasPhoto=false;
+   for(const el of formFieldEls(form)){const k=el.name||el.id;if(k in initialFields)el.value=initialFields[k]}
+   if(opts.setPhotoValue)opts.setPhotoValue(initialPhoto);
+   note.remove();showToast('Черновик сброшен');
+  };
+ }
+ return{
+  restored,
+  savePhoto(photo){
+   hasPhoto=true;
+   if(!draftWritePhoto(key,photo)){
+    // Не хватило места под фото: текст черновика всё равно сохраняем,
+    // а фото при восстановлении останется исходным.
+    hasPhoto=false;
+   }
+   saveFields();
+  },
+  clear(){draftClear(key);hasPhoto=false;if(activeDraftSave===saveFields)activeDraftSave=null}
+ };
+}
+// Страховка на случай, если приложение свернут/убьют сразу после ввода:
+// input уже сохраняет черновик, но продублируем при уходе в фон.
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&activeDraftSave)activeDraftSave()});
+window.addEventListener('pagehide',()=>{if(activeDraftSave)activeDraftSave()});
+
 function alive(arr){return arr.filter(x=>!x.deletedAt)}
 function byRank(a,b){return (a.rank||0)-(b.rank||0)||String(a.createdAt).localeCompare(String(b.createdAt))}
 function profileName(id,record){
@@ -529,7 +632,7 @@ function openModal(html){
  document.getElementById('modal').innerHTML=`<div class="modal-back" id="modalBack"><section class="sheet" role="dialog" aria-modal="true">${html}</section></div>`;
  document.getElementById('modalBack').onclick=e=>{if(e.target.id==='modalBack')closeModal()};
 }
-function closeModal(){document.getElementById('modal').innerHTML=''}
+function closeModal(){activeDraftSave=null;document.getElementById('modal').innerHTML=''}
 function field(label,inner){return `<label>${label}${inner}</label>`}
 function openListForm(kind,id){
  const x=id?findRecord(kind,id):null;
@@ -546,16 +649,18 @@ function openListForm(kind,id){
   <div class="actions"><button type="button" class="secondary" onclick="closeModal()">Отмена</button><button class="primary">Сохранить</button></div>
   ${x?`<button type="button" class="ghost-btn danger" id="deleteBtn">Удалить пункт</button>`:''}
  </form>`);
- bindPhotoSearch('list',()=>document.querySelector('#listForm [name=name]')?.value,v=>{photo=v;setPhotoPreview(photo,'Фото',kind==='products'?'🛒':'🧺')},()=>({section:kind,category:document.querySelector('#listForm [name=category]')?.value||''}),1);
+ const draft=bindFormDraft(document.getElementById('listForm'),kind+':'+(id||'new'),{initialPhoto:photo,setPhotoValue:v=>{photo=v;setPhotoPreview(photo,'Фото',kind==='products'?'🛒':'🧺')}});
+ bindPhotoSearch('list',()=>document.querySelector('#listForm [name=name]')?.value,v=>{photo=v;setPhotoPreview(photo,'Фото',kind==='products'?'🛒':'🧺');draft.savePhoto(photo)},()=>({section:kind,category:document.querySelector('#listForm [name=category]')?.value||''}),1);
  document.getElementById('listForm').onsubmit=e=>{
   e.preventDefault();const f=new FormData(e.target);
   const amount=Number(String(f.get('amount')).replace(',','.'));
   if(!String(f.get('name')).trim()||!(amount>0)){showToast('Нужно название и количество больше нуля');return}
   const data={name:String(f.get('name')).trim(),amount,unit:f.get('unit'),category:f.get('category'),comment:String(f.get('comment')||'').trim(),photo,updatedAt:now()};
   if(x)Object.assign(x,data);else state[kind].push(Object.assign(baseRecord(myId(),myName()),data,{done:false}));
+  draft.clear();
   save({type:x?'update':'create',kind,id:x?.id});closeModal();render();showToast('Сохранено');
  };
- const del=document.getElementById('deleteBtn');if(del)del.onclick=()=>{closeModal();softDelete(kind,id)};
+ const del=document.getElementById('deleteBtn');if(del)del.onclick=()=>{draft.clear();closeModal();softDelete(kind,id)};
 }
 function photoButtons(prefix){
  return `<div class="actions">
@@ -815,16 +920,19 @@ function openRecipeForm(id){
    <div class="actions"><button type="button" class="secondary" onclick="closeModal()">Отмена</button><button class="primary">Сохранить рецепт</button></div>
    ${r?`<div class="actions"><button type="button" class="ghost-btn" id="archiveRecipeForm">${r.archived?'Вернуть рецепт':'Убрать рецепт'}</button><button type="button" class="ghost-btn danger" id="deleteRecipe">Удалить рецепт</button></div>`:''}
   </form>`);
-  bindPhoto('recipe',()=>photo,v=>{photo=v;setPhotoPreview(photo,'Фото блюда','🍰')},1.6);
-  bindPhotoSearch('recipe',()=>document.querySelector('#recipeForm [name=name]')?.value,v=>{photo=v;setPhotoPreview(photo,'Фото блюда','🍰')},{section:'recipes'},1.6);
+  const draft=bindFormDraft(document.getElementById('recipeForm'),'recipes:'+(id||'new'),{initialPhoto:photo,setPhotoValue:v=>{photo=v;setPhotoPreview(photo,'Фото блюда','🍰')}});
+  const setRecipePhoto=v=>{photo=v;setPhotoPreview(photo,'Фото блюда','🍰');draft.savePhoto(photo)};
+  bindPhoto('recipe',()=>photo,setRecipePhoto,1.6);
+  bindPhotoSearch('recipe',()=>document.querySelector('#recipeForm [name=name]')?.value,setRecipePhoto,{section:'recipes'},1.6);
   document.getElementById('recipeForm').onsubmit=e=>{
     e.preventDefault();const f=new FormData(e.target);
     const data={archived:!!r?.archived,name:String(f.get('name')).trim(),time:String(f.get('time')||'').trim(),ingredients:String(f.get('ingredients')).trim(),method:String(f.get('method')).trim(),notes:String(f.get('notes')||'').trim(),photo,updatedAt:now()};
     if(r)Object.assign(r,data);else state.recipes.push(Object.assign(baseRecord(myId(),myName()),data));
+    draft.clear();
     save({type:r?'update':'create',kind:'recipes',id:r?.id});closeModal();render();showToast('Рецепт сохранён');
   };
-  const arch=document.getElementById('archiveRecipeForm');if(arch)arch.onclick=()=>setRecipeArchived(id,!r.archived);
-  const del=document.getElementById('deleteRecipe');if(del)del.onclick=()=>{closeModal();softDelete('recipes',id)};
+  const arch=document.getElementById('archiveRecipeForm');if(arch)arch.onclick=()=>{draft.clear();setRecipeArchived(id,!r.archived)};
+  const del=document.getElementById('deleteRecipe');if(del)del.onclick=()=>{draft.clear();closeModal();softDelete('recipes',id)};
  };
  draw();
 }
@@ -1190,8 +1298,10 @@ function openPurchaseForm(kind,id,prefill={}){
    <div class="actions"><button type="button" class="secondary" onclick="closeModal()">Закрыть</button>${canEdit?'<button class="primary">Сохранить</button>':''}</div>
    ${x&&canEdit?`<button type="button" class="ghost-btn danger" id="deletePurchase">Удалить</button>`:''}
   </form>`);
-  if(canEdit){bindPhoto('purchase',()=>photo,v=>{photo=v;setPhotoPreview(photo,'Фото покупки',kind==='home'?'🛋️':'♡')},1);
-  bindPhotoSearch('purchase',()=>document.querySelector('#purchaseForm [name=name]')?.value,v=>{photo=v;setPhotoPreview(photo,'Фото покупки',kind==='home'?'🛋️':'♡')},{section:kind},1);}
+  const draft=canEdit?bindFormDraft(document.getElementById('purchaseForm'),kind+':'+(id||'new'),{initialPhoto:photo,setPhotoValue:v=>{photo=v;setPhotoPreview(photo,'Фото покупки',kind==='home'?'🛋️':'♡')},prefillFields:{name:prefill.name||'',price:prefill.price??'',status:prefill.status||'',description:prefill.description||'',link:prefill.link||''}}):{savePhoto(){},clear(){}};
+  if(canEdit){const setPurchasePhoto=v=>{photo=v;setPhotoPreview(photo,'Фото покупки',kind==='home'?'🛋️':'♡');draft.savePhoto(photo)};
+  bindPhoto('purchase',()=>photo,setPurchasePhoto,1);
+  bindPhotoSearch('purchase',()=>document.querySelector('#purchaseForm [name=name]')?.value,setPurchasePhoto,{section:kind},1);}
   document.getElementById('purchaseForm').onsubmit=e=>{
     e.preventDefault();if(!canEdit)return;
     const f=new FormData(e.target);
@@ -1200,9 +1310,10 @@ function openPurchaseForm(kind,id,prefill={}){
     const data={name:String(f.get('name')).trim(),price,status:f.get('status'),description:String(f.get('description')||'').trim(),link:String(f.get('link')||'').trim(),photo,updatedAt:now()};
     if(kind==='wishes'){data.owner=owner;data.ownerName=canEdit?myName():(x?.ownerName||myName())}
     if(x)Object.assign(x,data);else state[kind].push(Object.assign(baseRecord(myId(),myName()),data));
+    draft.clear();
     save({type:x?'update':'create',kind,id:x?.id});closeModal();render();showToast('Сохранено');
   };
-  const del=document.getElementById('deletePurchase');if(del)del.onclick=()=>{closeModal();softDelete(kind,id)};
+  const del=document.getElementById('deletePurchase');if(del)del.onclick=()=>{draft.clear();closeModal();softDelete(kind,id)};
  };
  draw();
 }
