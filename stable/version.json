@@ -1,1 +1,1 @@
-{"version": "1.4.6", "build": 14, "minNativeShell": 5, "bundle": "bundle.html", "sha256": "d60cb2c156473fd0c78798b3c7afbb5fc500ac070706971b142e463a8bcf1718", "size": 124650, "notes": "Черновики форм не пропадают при выходе из приложения", "mandatory": false}
+{"version": "1.4.7", "build": 15, "minNativeShell": 5, "bundle": "bundle.html", "sha256": "b768735fe619997c54fadfbc55ba4caa9b8b5f0e3ac26e19feb7510f3f18572c", "size": 128534, "notes": "Незаконченный черновик виден сразу при возврате в приложение", "mandatory": false}

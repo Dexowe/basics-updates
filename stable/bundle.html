@@ -101,6 +101,9 @@ textarea.field{min-height:104px;resize:vertical}
 .image-results img{width:100%;height:100%;object-fit:cover;display:block}
 .mark-btn{border:1px solid #cfe3bd;background:rgba(255,255,255,.82);color:#52734a;border-radius:999px;padding:7px 10px;font-weight:800;font-size:13px;white-space:nowrap}.mark-btn.on{background:#7fb069;color:#fff;border-color:#7fb069}.purchase.bought{opacity:.68}.purchase.bought .item-name{text-decoration:line-through}.recipe-card-wrap{position:relative}.recipe-card{width:100%;text-align:left}.recipe-card.cooked{opacity:.72}.recipe-card.cooked h3{text-decoration:line-through}.recipe-mark{position:absolute;right:10px;bottom:10px;z-index:2;box-shadow:0 6px 18px rgba(90,120,70,.18)}
 .locked{opacity:.78}
+.draft-banner{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:2px solid var(--pink2);background:linear-gradient(135deg,#fff1f5,#fffdf7);border-radius:24px;padding:16px;margin:0 0 14px;box-shadow:var(--shadow);color:var(--ink)}
+.draft-banner strong{display:block;font-size:18px}.draft-banner .small{display:block;margin-top:2px}
+.draft-banner .go{margin-left:auto;flex:0 0 auto;background:var(--rose);color:white;border-radius:999px;padding:11px 16px;font-weight:900}
 .settings-row{display:flex;justify-content:space-between;gap:12px;align-items:center}
 .me-chip{display:flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.85);background:rgba(255,255,255,.66);backdrop-filter:blur(16px);border-radius:999px;padding:6px 14px 6px 6px;box-shadow:var(--shadow);color:var(--ink);font-weight:850;max-width:46vw}
 .me-chip .avatar{width:42px;height:42px;border-width:2px;flex:0 0 42px}
@@ -165,7 +168,7 @@ textarea.field{min-height:104px;resize:vertical}
 <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const APP_VERSION='1.4.6';
+const APP_VERSION='1.4.7';
 const STORAGE_KEY='basics-state-v1';
 const DRAFTS_KEY='basics-drafts-v1';
 const PROFILES={danya:'Даня',bubelechek:'Бубелечек'};
@@ -345,6 +348,8 @@ function bindFormDraft(form,key,opts={}){
  const saveFields=()=>{if(form.isConnected)draftWrite(key,collectFormFields(form),hasPhoto)};
  form.addEventListener('input',saveFields);
  form.addEventListener('change',saveFields);
+ form.addEventListener('keyup',saveFields);
+ form.addEventListener('focusout',saveFields);
  activeDraftSave=saveFields;
  if(opts.prefillFields&&Object.values(opts.prefillFields).some(Boolean))saveFields();
  if(restored){
@@ -378,6 +383,59 @@ function bindFormDraft(form,key,opts={}){
 // input уже сохраняет черновик, но продублируем при уходе в фон.
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&activeDraftSave)activeDraftSave()});
 window.addEventListener('pagehide',()=>{if(activeDraftSave)activeDraftSave()});
+// Незаконченный черновик должен быть виден сразу, а не только после повторного
+// открытия формы: если Android убил WebView, пользователь возвращается на
+// главный экран и иначе думает, что всё слетело.
+const DRAFT_LABELS={recipes:'рецепт',products:'продукт',household:'вещь',home:'покупку для дома',wishes:'хотелку'};
+function draftIsMeaningful(key,d){
+ if(!d||typeof d!=='object')return false;
+ const f=d.fields||{};
+ const [kind,id]=key.split(/:(.*)/s).filter(Boolean);
+ if(id&&id!=='new'){
+  const rec=(state?.[kind]||[]).find(x=>x.id===id);
+  if(!rec)return false;
+  return Object.entries(f).some(([k,v])=>String(v??'')!==String(rec[k]??'')
+   &&!(k==='amount'&&Number(v)===Number(rec[k]))&&!(k==='price'&&Number(v)===Number(rec[k])))
+   ||!!d.hasPhoto;
+ }
+ return ['name','ingredients','method','notes','time','comment','description','link','price']
+  .some(k=>String(f[k]||'').trim())||!!d.hasPhoto;
+}
+function pendingDrafts(){
+ return Object.entries(loadDrafts())
+  .filter(([key,d])=>draftIsMeaningful(key,d))
+  .map(([key,d])=>({key,fields:d.fields||{},updatedAt:d.updatedAt||''}))
+  .sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
+}
+function openDraft(key){
+ const [kind,id]=key.split(/:(.*)/s).filter(Boolean);
+ const recId=id&&id!=='new'?id:null;
+ if(kind==='recipes'){ui.section='recipes';ui.recipesArchived=false;render();openRecipeForm(recId)}
+ else if(kind==='products'||kind==='household'){ui.section=kind;render();openListForm(kind,recId)}
+ else if(kind==='home'||kind==='wishes'){ui.section=kind;if(kind==='wishes')ui.wishView='mine';render();openPurchaseForm(kind,recId)}
+}
+function draftBannerHtml(){
+ const drafts=pendingDrafts();
+ if(!drafts.length)return'';
+ const d=drafts[0];
+ const [kind]=d.key.split(':');
+ const name=String(d.fields.name||'').trim();
+ const title=name?`Незаконченный ${DRAFT_LABELS[kind]||'черновик'}: «${esc(name)}»`:`Незаконченный ${DRAFT_LABELS[kind]||'черновик'}`;
+ const more=drafts.length>1?` Ещё черновиков: ${drafts.length-1}.`:'';
+ return `<button type="button" class="draft-banner" id="draftBanner"><span><strong>✏️ ${title}</strong><span class="small">Текст сохранён и не пропал.${more} Нажми, чтобы продолжить.</span></span><span class="go">Продолжить</span></button>`;
+}
+let draftAutoOpened=false;
+function maybeAutoOpenDraft(){
+ // Свежий черновик при запуске = скорее всего возврат после того, как
+ // приложение убили в фоне: сразу показываем форму с текстом.
+ if(draftAutoOpened||!currentUser())return;
+ const d=pendingDrafts()[0];
+ if(!d)return;
+ const age=Date.now()-Date.parse(d.updatedAt||'');
+ if(!(age>=0&&age<2*60*60*1000))return;
+ draftAutoOpened=true;
+ setTimeout(()=>{if(!document.querySelector('.sheet'))openDraft(d.key)},350);
+}
 
 function alive(arr){return arr.filter(x=>!x.deletedAt)}
 function byRank(a,b){return (a.rank||0)-(b.rank||0)||String(a.createdAt).localeCompare(String(b.createdAt))}
@@ -397,6 +455,7 @@ function render(){
    <div><div class="eyebrow">Basics</div><h1>${info.title} <span aria-hidden="true">✿</span></h1><p class="subtitle">${info.sub}</p><div class="sync-pill ${syncPillClass()}" id="syncPill">${esc(syncStatusText())}</div></div>
    <button class="me-chip" id="profileBtn" aria-label="Профиль и настройки"><span class="avatar d">${initial}</span><span>${esc(myName())}</span></button>
   </header>
+  ${draftBannerHtml()}
   <div id="content">${renderSection()}</div>`;
  document.getElementById('nav').style.display='';
  document.getElementById('nav').innerHTML=SECTIONS.map(s=>`<button class="${ui.section===s.id?'active':''}" data-section="${s.id}" aria-current="${ui.section===s.id}"><span class="ico">${s.icon}</span>${s.label}</button>`).join('');
@@ -468,6 +527,7 @@ function openProfile(){
 }
 function bindCommon(){
  const pb=document.getElementById('profileBtn'); if(pb)pb.onclick=openProfile;
+ const db=document.getElementById('draftBanner'); if(db)db.onclick=()=>{const d=pendingDrafts()[0];if(d)openDraft(d.key)};
  document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{ui.section=b.dataset.section;ui.query='';render();window.scrollTo({top:0})});
 }
 function renderSection(){
@@ -1885,6 +1945,7 @@ setTimeout(()=>{loadFirebase().catch(e=>{console.warn('Firebase SDK load failed'
 window.__basicsSync={mergeRemoteItem,collectLocalChanges,recordHash,remoteRecord,canSyncRecord,claimOwnRecords,isMineWish,applyRemoteItems,getState:()=>state,setStatus:setSyncStatus};
 
 render();
+maybeAutoOpenDraft();
 if(window.__basicsShare){const p=window.__basicsShare;window.__basicsShare=null;setTimeout(()=>handleShare(p),350)}
 </script>
 </body>
