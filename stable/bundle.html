@@ -1,0 +1,1891 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Basics</title>
+<style>
+:root{
+  --bg:#fffaf0; --ink:#3f4d35; --muted:#7b8a72; --green:#7da453; --green2:#5d8a3c;
+  --pink:#f7cfdc; --pink2:#d96f92; --rose:#c94f78; --glass:rgba(255,255,255,.72);
+  --line:rgba(93,138,60,.16); --shadow:0 18px 45px rgba(93,110,70,.16);
+  --radius:28px; --ease:cubic-bezier(.23,1,.32,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+body{background:
+ radial-gradient(circle at 92% 0%,rgba(247,207,220,.95),transparent 34%),
+ radial-gradient(circle at 0% 88%,rgba(190,220,170,.9),transparent 38%),
+ linear-gradient(160deg,#fffaf0,#fbf7e9 55%,#fff3f5);}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.app{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px 132px;min-height:100vh}
+.top{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+.eyebrow{letter-spacing:.18em;text-transform:uppercase;font-size:12px;font-weight:800;color:var(--green2)}
+h1{font-size:44px;line-height:1;margin:8px 0 8px;letter-spacing:-.04em}
+.subtitle{color:var(--muted);font-weight:650;margin:0 0 18px}
+.avatars{display:flex;align-items:center;padding-top:8px}
+.avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:900;border:4px solid rgba(255,255,255,.9);box-shadow:var(--shadow)}
+.avatar.d{background:var(--green);color:white}.avatar.b{background:var(--pink);color:var(--ink);margin-left:-14px}
+.profile{display:flex;background:rgba(255,255,255,.62);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.8);border-radius:999px;padding:6px;box-shadow:var(--shadow);margin:8px 0 16px}
+.profile button{flex:1;border:0;background:transparent;padding:13px;border-radius:999px;font-weight:850;color:var(--muted);transition:transform .16s var(--ease),background .2s,color .2s}
+.profile button.active{background:var(--green);color:white;box-shadow:0 10px 24px rgba(93,138,60,.28)}
+.profile button:active{transform:scale(.98)}
+.toolbar{display:flex;gap:10px;margin:12px 0}
+.search{flex:1;display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid rgba(255,255,255,.85);border-radius:999px;padding:0 16px;box-shadow:0 10px 28px rgba(93,110,70,.10)}
+.search input{width:100%;border:0;outline:0;background:transparent;padding:14px 0;color:var(--ink)}
+.mode{display:flex;background:rgba(255,255,255,.58);border-radius:999px;padding:5px;border:1px solid rgba(255,255,255,.8)}
+.mode button{border:0;background:transparent;border-radius:999px;padding:10px 13px;font-weight:800;color:var(--muted)}
+.mode button.active{background:white;color:var(--green2);box-shadow:0 6px 16px rgba(93,110,70,.14)}
+.section-title{display:flex;justify-content:space-between;align-items:center;margin:20px 4px 10px;color:var(--green2);font-weight:900}
+.section-title small{color:var(--muted);font-weight:700}
+.card{background:var(--glass);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.86);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin:12px 0;position:relative}
+.row-wrap{position:relative;overflow:hidden;border-radius:var(--radius);margin:12px 0}
+.swipe-bg{position:absolute;inset:0;opacity:0;transition:opacity .15s;background:linear-gradient(90deg,#f3a8bd,#d96f92);color:white;display:flex;align-items:center;justify-content:flex-end;padding-right:24px;font-weight:900;border-radius:var(--radius)}
+.list-row{margin:0;background:rgba(255,255,255,.90);display:flex;gap:12px;align-items:center;touch-action:pan-y;will-change:transform}
+.list-row.done{opacity:.62}.list-row.done .item-name{text-decoration:line-through}
+.check{width:34px;height:34px;flex:0 0 34px;border-radius:12px;border:2px solid rgba(93,138,60,.35);background:white;color:white;display:grid;place-items:center;font-weight:900}
+.check.on{background:var(--green);border-color:var(--green)}
+.item-main{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:inherit}
+.item-name{font-size:19px;font-weight:850;overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:14px;line-height:1.35;margin-top:3px;overflow-wrap:anywhere}
+.pill{display:inline-flex;align-items:center;border-radius:999px;background:#edf5df;color:var(--green2);padding:4px 9px;font-size:12px;font-weight:850;margin-right:6px}
+.pill.pink{background:var(--pink);color:#7a3550}.pill.rose{background:#f9d7e2;color:var(--rose)}
+.handle{width:44px;height:52px;flex:0 0 44px;border:0;background:transparent;color:#9db18f;font-size:28px;touch-action:none;border-radius:16px}
+.handle:active{background:rgba(125,164,83,.14);color:var(--green2)}
+.dragging{box-shadow:0 24px 55px rgba(63,77,53,.25);z-index:5;background:#fffdf7}
+body.drag-active .card,body.drag-active .bottom-nav,body.drag-active .profile,body.drag-active .me-chip{backdrop-filter:none;-webkit-backdrop-filter:none}
+body.drag-active .list-row{will-change:auto}
+.placeholder{border:2px dashed rgba(93,138,60,.35);border-radius:var(--radius);margin:12px 0;background:rgba(255,255,255,.35)}
+.add-btn{width:100%;border:2px dashed rgba(93,138,60,.45);background:rgba(255,255,255,.48);color:var(--green2);border-radius:999px;padding:17px;font-weight:900;margin:16px 0}
+.ghost-btn{border:1px solid var(--line);background:rgba(255,255,255,.65);color:var(--green2);border-radius:999px;padding:11px 15px;font-weight:850}
+.danger{color:var(--rose)}
+.empty{text-align:center;padding:34px 22px;color:var(--muted)}
+.empty .big{font-size:44px;margin-bottom:8px}
+.bottom-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(540px,calc(100% - 24px));display:grid;grid-template-columns:repeat(5,1fr);background:rgba(255,255,255,.82);backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.9);border-radius:34px;box-shadow:0 22px 55px rgba(63,77,53,.20);padding:9px 6px;z-index:30}
+.bottom-nav button{border:0;background:transparent;color:#8a9a80;border-radius:24px;padding:8px 2px 7px;font-size:12px;font-weight:800;display:grid;gap:3px;place-items:center;min-height:58px}
+.bottom-nav button .ico{font-size:23px;line-height:1}
+.bottom-nav button.active{color:var(--green2);background:rgba(237,245,223,.85)}
+.modal-back{position:fixed;inset:0;background:rgba(63,77,53,.34);backdrop-filter:blur(8px);z-index:50;display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.sheet{background:#fffdf7;width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:34px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.22);animation:sheet .28s var(--ease)}
+@keyframes sheet{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+.sheet h2{margin:0 0 6px;font-size:30px;letter-spacing:-.03em}
+.form{display:grid;gap:13px;margin-top:16px}
+label{font-weight:850;color:var(--green2);font-size:14px}
+.field{width:100%;border:1px solid var(--line);background:white;border-radius:18px;padding:14px 15px;outline:none;color:var(--ink)}
+.field:focus{border-color:var(--green);box-shadow:0 0 0 4px rgba(125,164,83,.16)}
+textarea.field{min-height:104px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.actions{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+.primary{flex:1;border:0;background:var(--green);color:white;border-radius:999px;padding:15px 18px;font-weight:900;box-shadow:0 14px 28px rgba(93,138,60,.26)}
+.secondary{border:1px solid var(--line);background:white;color:var(--green2);border-radius:999px;padding:15px 18px;font-weight:900}
+.photo-preview{width:100%;height:220px;object-fit:cover;border-radius:24px;background:#edf5df;display:block}
+.photo-placeholder{height:190px;border-radius:24px;background:linear-gradient(135deg,#edf5df,#f9d7e2);display:grid;place-items:center;font-size:54px}
+.recipe-grid{display:grid;gap:14px}
+.recipe-card{padding:0;overflow:hidden;text-align:left;width:100%;color:inherit}
+.recipe-card img{width:100%;height:210px;object-fit:cover;display:block;background:#edf5df}
+.recipe-body{padding:16px}.recipe-body h3{margin:0 0 6px;font-size:23px}
+.purchase{display:flex;background:rgba(255,255,255,.90);gap:14px;align-items:center}
+.thumb{width:86px;height:86px;flex:0 0 86px;border-radius:24px;object-fit:cover;background:linear-gradient(135deg,var(--pink),#edf5df);display:grid;place-items:center;font-size:36px;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.list-thumb{width:56px;height:56px;flex:0 0 56px;border-radius:18px;object-fit:cover;background:#edf5df}
+.price{font-size:20px;font-weight:950;color:var(--green2);white-space:nowrap}
+.total{display:flex;justify-content:space-between;align-items:center;background:rgba(237,245,223,.78);border-radius:24px;padding:16px 18px;margin:14px 0;font-weight:900}
+.total strong{font-size:24px;color:var(--green2)}
+.status{font-size:12px;font-weight:950;letter-spacing:.02em}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom));z-index:80;background:#3f4d35;color:white;border-radius:999px;padding:13px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 18px 45px rgba(0,0,0,.25);max-width:calc(100% - 28px)}
+.toast button{background:transparent;border:0;color:#ffd7e4;font-weight:950}
+.small{font-size:13px;color:var(--muted);line-height:1.45}
+.image-results{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}
+.image-results button{border:0;padding:0;border-radius:18px;overflow:hidden;background:#edf5df;aspect-ratio:1}
+.image-results img{width:100%;height:100%;object-fit:cover;display:block}
+.mark-btn{border:1px solid #cfe3bd;background:rgba(255,255,255,.82);color:#52734a;border-radius:999px;padding:7px 10px;font-weight:800;font-size:13px;white-space:nowrap}.mark-btn.on{background:#7fb069;color:#fff;border-color:#7fb069}.purchase.bought{opacity:.68}.purchase.bought .item-name{text-decoration:line-through}.recipe-card-wrap{position:relative}.recipe-card{width:100%;text-align:left}.recipe-card.cooked{opacity:.72}.recipe-card.cooked h3{text-decoration:line-through}.recipe-mark{position:absolute;right:10px;bottom:10px;z-index:2;box-shadow:0 6px 18px rgba(90,120,70,.18)}
+.locked{opacity:.78}
+.settings-row{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.me-chip{display:flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.85);background:rgba(255,255,255,.66);backdrop-filter:blur(16px);border-radius:999px;padding:6px 14px 6px 6px;box-shadow:var(--shadow);color:var(--ink);font-weight:850;max-width:46vw}
+.me-chip .avatar{width:42px;height:42px;border-width:2px;flex:0 0 42px}
+.me-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.onboarding{min-height:calc(100vh - 150px);display:grid;place-items:center;padding:24px 0}
+.onboarding-card{width:100%;padding:30px 24px;text-align:left}
+.onboarding-card h1{font-size:40px}
+.name-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 6px}
+.name-choices button{border:1px solid var(--line);background:white;color:var(--green2);border-radius:999px;padding:15px 10px;font-weight:900}
+.name-choices button.active{background:var(--green);border-color:var(--green);color:white}
+.profile-head{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.profile-head .avatar{width:58px;height:58px;font-size:24px;flex:0 0 58px}
+.sync-pill{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:6px 11px;border-radius:999px;background:#eef6df;color:var(--green2);font-size:12px;font-weight:900}
+.sync-pill.warn{background:#fff1f5;color:#a33d63}.sync-pill.off{background:#f1eadf;color:var(--muted)}
+.google-btn{width:100%;border:1px solid var(--line);background:white;color:#3c4043;border-radius:999px;padding:15px 18px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:10px}
+.google-btn .g{font-size:20px;font-weight:900;background:linear-gradient(90deg,#4285f4,#ea4335,#fbbc05,#34a853);-webkit-background-clip:text;background-clip:text;color:transparent}
+.code-box{font-size:26px;font-weight:950;letter-spacing:.18em;text-align:center;background:#eef6df;border-radius:18px;padding:14px;color:var(--green2)}
+.crop-back{position:fixed;inset:0;background:#000;z-index:90;display:flex;flex-direction:column;color:#fff}
+.crop-top{display:flex;align-items:center;gap:14px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#000}
+.crop-top h2{margin:0;font-size:19px;font-weight:650;letter-spacing:0;flex:1}
+.crop-top button{background:none;border:0;color:#fff;font:inherit;cursor:pointer;padding:6px}
+.crop-back-btn{font-size:38px;font-weight:300;line-height:1;width:40px;height:40px}
+.crop-skip{font-size:13px;color:rgba(255,255,255,.72)!important;font-weight:600}
+.crop-stage{position:relative;flex:1;overflow:hidden;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
+.crop-stage img{position:absolute;left:0;top:0;max-width:none;pointer-events:none;will-change:transform}
+.crop-frame{position:absolute;border:1px solid rgba(255,255,255,.85);box-shadow:0 0 0 9999px rgba(0,0,0,.68);cursor:move}
+.crop-frame::before,.crop-frame::after{content:"";position:absolute;pointer-events:none}
+.crop-frame::before{left:33.33%;right:33.33%;top:0;bottom:0;border-left:1px solid rgba(255,255,255,.42);border-right:1px solid rgba(255,255,255,.42)}
+.crop-frame::after{top:33.33%;bottom:33.33%;left:0;right:0;border-top:1px solid rgba(255,255,255,.42);border-bottom:1px solid rgba(255,255,255,.42)}
+.crop-handle{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;z-index:3;touch-action:none}
+.crop-handle::before,.crop-handle::after{content:"";position:absolute;background:#fff}
+.crop-handle[data-h="nw"]{left:0;top:0;cursor:nwse-resize}.crop-handle[data-h="ne"]{left:100%;top:0;cursor:nesw-resize}
+.crop-handle[data-h="se"]{left:100%;top:100%;cursor:nwse-resize}.crop-handle[data-h="sw"]{left:0;top:100%;cursor:nesw-resize}
+.crop-handle[data-h="nw"]::before,.crop-handle[data-h="ne"]::before,.crop-handle[data-h="se"]::before,.crop-handle[data-h="sw"]::before{width:26px;height:4px}
+.crop-handle[data-h="nw"]::after,.crop-handle[data-h="ne"]::after,.crop-handle[data-h="se"]::after,.crop-handle[data-h="sw"]::after{width:4px;height:26px}
+.crop-handle[data-h="nw"]::before{left:20px;top:20px}.crop-handle[data-h="nw"]::after{left:20px;top:20px}
+.crop-handle[data-h="ne"]::before{right:20px;top:20px}.crop-handle[data-h="ne"]::after{right:20px;top:20px}
+.crop-handle[data-h="se"]::before{right:20px;bottom:20px}.crop-handle[data-h="se"]::after{right:20px;bottom:20px}
+.crop-handle[data-h="sw"]::before{left:20px;bottom:20px}.crop-handle[data-h="sw"]::after{left:20px;bottom:20px}
+.crop-handle[data-h="n"]{left:50%;top:0;cursor:ns-resize}.crop-handle[data-h="s"]{left:50%;top:100%;cursor:ns-resize}
+.crop-handle[data-h="e"]{left:100%;top:50%;cursor:ew-resize}.crop-handle[data-h="w"]{left:0;top:50%;cursor:ew-resize}
+.crop-handle[data-h="n"]::before,.crop-handle[data-h="s"]::before{width:30px;height:4px;left:7px;top:20px}
+.crop-handle[data-h="e"]::before,.crop-handle[data-h="w"]::before{width:4px;height:30px;left:20px;top:7px}
+.crop-bar{background:#101010;padding:10px 14px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px}
+.crop-actions{display:flex;align-items:center;gap:2px;flex:1;overflow-x:auto;scrollbar-width:none}
+.crop-actions::-webkit-scrollbar{display:none}
+.crop-actions button{background:none;border:0;color:rgba(255,255,255,.78);font:inherit;font-size:14px;font-weight:600;padding:10px 9px;cursor:pointer;white-space:nowrap;border-radius:8px}
+.crop-actions button.active{color:#5eb5f7}
+.crop-rotate{font-size:15px!important;color:#fff!important}
+.crop-done{width:52px;height:52px;flex:0 0 52px;border:0;border-radius:50%;background:#2aabee;color:#fff;font-size:27px;line-height:1;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.45)}
+@media(max-width:390px){h1{font-size:38px}.app{padding-left:14px;padding-right:14px}.thumb{width:72px;height:72px;flex-basis:72px}.price{font-size:17px}.bottom-nav button{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="app" id="app"></main>
+<nav class="bottom-nav" id="nav" aria-label="Разделы Basics"></nav>
+<div id="modal"></div>
+<div id="toast"></div>
+<div id="crop"></div>
+<input id="fileInput" type="file" accept="image/*" hidden>
+<input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+<script>
+'use strict';
+const APP_VERSION='1.4.6';
+const STORAGE_KEY='basics-state-v1';
+const DRAFTS_KEY='basics-drafts-v1';
+const PROFILES={danya:'Даня',bubelechek:'Бубелечек'};
+const CATEGORIES={
+ products:['Овощи и фрукты','Молочное и яйца','Мясо и рыба','Хлеб и выпечка','Крупы, макароны и консервы','Заморозка','Сладости и снеки','Напитки','Соусы, масло и специи','Другое'],
+ household:['Уборка','Стирка','Кухня','Ванная и гигиена','Бумага и расходники','Для Хьюстона','Техника, батарейки и лампочки','Другое']
+};
+const UNITS=['шт','кг','г','л','мл','уп','пачка','бутылка','банка','пучок'];
+const STATUSES=['ОЧЕНЬ НАДО','Круто было бы','куплено'];
+const SECTIONS=[
+ {id:'products',label:'Продукты',icon:'🛒',title:'Продукты',sub:'Что купить домой'},
+ {id:'household',label:'Бытовое',icon:'🧺',title:'Бытовое',sub:'Для дома и Хьюстона'},
+ {id:'recipes',label:'Рецепты',icon:'📖',title:'Рецепты',sub:'Вкусное, что хочется повторить'},
+ {id:'home',label:'Дом',icon:'🛋️',title:'Дом',sub:'Крупные покупки для дома'},
+ {id:'wishes',label:'Хотелки',icon:'♡',title:'Хотелки',sub:'Маленькие мечты, у каждого свои'}
+];
+let ui={section:SECTIONS.some(s=>s.id===location.hash.slice(1))?location.hash.slice(1):'products',mode:'all',query:'',wishView:'mine',recipeQuery:'',recipesArchived:false};
+let photoCallback=null;
+let lastUndo=null;
+let toastTimer=null;
+
+function uid(){return crypto.randomUUID?crypto.randomUUID():'id-'+Date.now()+'-'+Math.random().toString(16).slice(2)}
+function now(){return new Date().toISOString()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function money(n){return new Intl.NumberFormat('ru-RU',{minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(n)||0)+' zł'}
+function baseRecord(author,authorName){const t=now();return{id:uid(),createdAt:t,updatedAt:t,deletedAt:null,author,authorName:authorName||PROFILES[author]||author||'',rank:Date.now()+Math.random()}}
+function currentUser(){return state?.user&&state.user.id&&state.user.name?state.user:null}
+function myId(){return currentUser()?.id||''}
+function myName(){return currentUser()?.name||''}
+function partnerInfo(){
+ const me=myId();
+ const members=state?.sync?.members||{};
+ const memberPartner=Object.entries(members).find(([uid])=>uid!==me&&uid!==state?.sync?.uid);
+ if(memberPartner)return{id:memberPartner[0],name:memberPartner[1]?.name||'Партнёр'};
+ if(me==='danya')return{id:'bubelechek',name:'Бубелечек'};
+ if(me==='bubelechek')return{id:'danya',name:'Даня'};
+ const other=alive(state?.wishes||[]).find(x=>x.owner&&x.owner!==me);
+ if(other)return{id:other.owner,name:other.ownerName||profileName(other.owner)||'Партнёр'};
+ return{id:'partner',name:'Партнёр'};
+}
+function legacyIdForName(name){const n=String(name||'').trim().toLowerCase();return Object.entries(PROFILES).find(([,v])=>v.toLowerCase()===n)?.[0]||''}
+function isMineWish(x){
+ if(!x)return false;
+ const me=myId(),syncUid=state?.sync?.uid||'';
+ if(x.owner&&(x.owner===me||(syncUid&&x.owner===syncUid)))return true;
+ const legacy=legacyIdForName(myName());
+ if(legacy&&x.owner===legacy)return true;
+ if(x.ownerName&&myName()&&x.ownerName.trim().toLowerCase()===myName().trim().toLowerCase()&&(!x.owner||PROFILES[x.owner]))return true;
+ return false;
+}
+function emptyState(){
+ return{schemaVersion:4,user:null,products:[],household:[],recipes:[],home:[],wishes:[],outbox:[],sync:{uid:null,email:'',householdId:null,inviteCode:'',members:{},status:'local',lastSyncAt:null,migrated:{},pending:{},syncedHashes:{},photoHashes:{}}};
+}
+// Демо-записи первых версий. Убираем при миграции только точные совпадения,
+// которые ни разу не редактировались (updatedAt === createdAt): изменённые
+// пользователем записи и все остальные существующие данные не трогаем.
+const LEGACY_SEED_SIGNATURES={
+ products:[
+  {name:'Ромашки',amount:1,unit:'пучок',category:'Овощи и фрукты',comment:'Если будут свежие',photo:'',done:false,author:'bubelechek'},
+  {name:'Молоко',amount:2,unit:'л',category:'Молочное и яйца',comment:'',photo:'',done:false,author:'danya'},
+  {name:'Клубника',amount:500,unit:'г',category:'Овощи и фрукты',comment:'Для чая',photo:'',done:false,author:'bubelechek'}
+ ],
+ household:[
+  {name:'Корм Хьюстону',amount:1,unit:'уп',category:'Для Хьюстона',comment:'Как обычно',photo:'',done:false,author:'danya'},
+  {name:'Бумажные полотенца',amount:2,unit:'уп',category:'Бумага и расходники',comment:'',photo:'',done:false,author:'bubelechek'}
+ ],
+ recipes:[
+  {name:'Клубничный чай',time:'10 минут',ingredients:'Клубника — 200 г\nМята — 6 листиков\nЧёрный чай — 2 ч. л.\nВода — 700 мл',method:'Заварить чай, добавить размятую клубнику и мяту. Дать настояться 5 минут.',notes:'Настя любит потеплее.',photo:'',archived:false,author:'danya'}
+ ],
+ home:[
+  {name:'Лампа у кресла',price:189,description:'Тёплый свет для вечернего чтения',link:'',photo:'',status:'Круто было бы',author:'bubelechek'}
+ ],
+ wishes:[
+  {owner:'danya',name:'Наушники',price:399,description:'Для музыки дома и прогулок по Вроцлаву',link:'',photo:'',status:'ОЧЕНЬ НАДО',author:'danya'},
+  {owner:'bubelechek',name:'Книга про кафе',price:89,description:'Красивая, с картинками и рецептами',link:'',photo:'',status:'Круто было бы',author:'bubelechek'}
+ ]
+};
+function isUntouchedLegacySeed(kind,x){
+ if(!x||x.deletedAt||x.createdAt!==x.updatedAt)return false;
+ return (LEGACY_SEED_SIGNATURES[kind]||[]).some(sig=>Object.entries(sig).every(([k,v])=>x[k]===v));
+}
+function migrate(raw){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return emptyState();
+ const previousSchema=Number(raw.schemaVersion)||1;
+ const s=Object.assign(emptyState(),raw);
+ for(const k of ['products','household','recipes','home','wishes','outbox'])if(!Array.isArray(s[k]))s[k]=[];
+ for(const r of s.recipes)if(typeof r.archived!=='boolean')r.archived=false;
+ if(previousSchema<3){
+  for(const k of ['products','household','recipes','home','wishes'])
+   s[k]=s[k].filter(x=>!isUntouchedLegacySeed(k,x));
+ }
+ // Настоящий пользователь: имя выбирается при первом запуске и сохраняется.
+ // Старый тестовый profile сам по себе выбором не считается.
+ if(!(s.user&&typeof s.user==='object'&&s.user.id&&String(s.user.name||'').trim()))s.user=null;
+ else s.user={id:String(s.user.id),name:String(s.user.name).trim(),chosenAt:s.user.chosenAt||null};
+ delete s.profile;
+ if(!s.sync||typeof s.sync!=='object'||Array.isArray(s.sync))s.sync=emptyState().sync;
+ s.sync=Object.assign(emptyState().sync,s.sync);
+ for(const k of ['members','migrated','pending','syncedHashes','photoHashes'])if(!s.sync[k]||typeof s.sync[k]!=='object'||Array.isArray(s.sync[k]))s.sync[k]={};
+ s.schemaVersion=4;
+ return s;
+}
+let state;
+try{state=migrate(JSON.parse(localStorage.getItem(STORAGE_KEY)||'null'))}catch{state=emptyState()}
+function save(op){
+ state.updatedAt=now();
+ if(op)state.outbox.push(Object.assign({id:uid(),at:now(),synced:false},op));
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}
+ catch(e){showToast('Не хватило места для фото. Удали лишнее фото.')}
+ if(typeof scheduleSyncPush==='function')scheduleSyncPush();
+}
+
+// --- Черновики форм ---
+// Форма живёт только в DOM модалки: если Android убьёт WebView, пока
+// пользователь смотрит рецепт в браузере, введённое пропадало. Поэтому
+// каждое изменение формы сразу пишется в localStorage (отдельно от state,
+// чтобы не попадать в синхронизацию Firebase) и восстанавливается при
+// повторном открытии той же формы. Фото хранится отдельным ключом, чтобы
+// не переписывать большую data-URL на каждое нажатие клавиши.
+let activeDraftSave=null;
+function loadDrafts(){try{const d=JSON.parse(localStorage.getItem(DRAFTS_KEY)||'{}');return d&&typeof d==='object'&&!Array.isArray(d)?d:{}}catch{return{}}}
+function draftPhotoKey(key){return DRAFTS_KEY+':photo:'+key}
+function draftGet(key){
+ const d=loadDrafts()[key];
+ if(!d||typeof d!=='object')return null;
+ let photo=null;
+ if(d.hasPhoto){try{photo=localStorage.getItem(draftPhotoKey(key))}catch{}}
+ return{fields:d.fields||{},hasPhoto:!!d.hasPhoto,photo,updatedAt:d.updatedAt||null};
+}
+function draftClear(key){
+ try{const all=loadDrafts();delete all[key];localStorage.setItem(DRAFTS_KEY,JSON.stringify(all))}catch{}
+ try{localStorage.removeItem(draftPhotoKey(key))}catch{}
+}
+function draftWrite(key,fields,hasPhoto){
+ try{const all=loadDrafts();all[key]={fields,hasPhoto:!!hasPhoto,updatedAt:now()};localStorage.setItem(DRAFTS_KEY,JSON.stringify(all));return true}catch{return false}
+}
+function draftWritePhoto(key,photo){
+ try{
+  if(photo)localStorage.setItem(draftPhotoKey(key),photo);
+  else localStorage.removeItem(draftPhotoKey(key));
+  return true;
+ }catch{return false}
+}
+function formFieldEls(form){return[...form.querySelectorAll('input,textarea,select')].filter(el=>(el.name||el.id)&&el.type!=='file'&&!el.disabled)}
+function collectFormFields(form){
+ const fields={};
+ for(const el of formFieldEls(form))fields[el.name||el.id]=el.value;
+ return fields;
+}
+// Привязывает форму к черновику key. initialPhoto — фото до восстановления,
+// setPhotoValue(v) — применить фото в форме (переменная + превью).
+// Возвращает {savePhoto,clear,restored}.
+function bindFormDraft(form,key,opts={}){
+ if(!form)return{savePhoto(){},clear(){},restored:false};
+ const initialFields=collectFormFields(form);
+ const initialPhoto=opts.initialPhoto||'';
+ const draft=draftGet(key);
+ let hasPhoto=!!draft?.hasPhoto;
+ let restored=false;
+ if(draft){
+  for(const el of formFieldEls(form)){
+   const k=el.name||el.id;
+   if(Object.prototype.hasOwnProperty.call(draft.fields,k))el.value=draft.fields[k];
+  }
+  if(draft.hasPhoto&&draft.photo!==null&&opts.setPhotoValue)opts.setPhotoValue(draft.photo||'');
+  const nowFields=collectFormFields(form);
+  restored=Object.keys(nowFields).some(k=>String(nowFields[k]??'')!==String(initialFields[k]??''))
+   ||(draft.hasPhoto&&draft.photo!==null&&(draft.photo||'')!==initialPhoto);
+ }
+ // Prefill (например, ссылка из share) важнее черновика для своих полей.
+ if(opts.prefillFields){
+  for(const el of formFieldEls(form)){
+   const k=el.name||el.id;
+   if(opts.prefillFields[k])el.value=opts.prefillFields[k];
+  }
+ }
+ const saveFields=()=>{if(form.isConnected)draftWrite(key,collectFormFields(form),hasPhoto)};
+ form.addEventListener('input',saveFields);
+ form.addEventListener('change',saveFields);
+ activeDraftSave=saveFields;
+ if(opts.prefillFields&&Object.values(opts.prefillFields).some(Boolean))saveFields();
+ if(restored){
+  const note=document.createElement('p');
+  note.className='small';note.dataset.draftNote='1';
+  note.innerHTML='Черновик восстановлен — можно продолжать. <button type="button" class="ghost-btn" data-draft-discard style="padding:2px 8px">Сбросить черновик</button>';
+  const h2=form.closest('.sheet')?.querySelector('h2');
+  if(h2)h2.after(note);else form.prepend(note);
+  note.querySelector('[data-draft-discard]').onclick=()=>{
+   draftClear(key);hasPhoto=false;
+   for(const el of formFieldEls(form)){const k=el.name||el.id;if(k in initialFields)el.value=initialFields[k]}
+   if(opts.setPhotoValue)opts.setPhotoValue(initialPhoto);
+   note.remove();showToast('Черновик сброшен');
+  };
+ }
+ return{
+  restored,
+  savePhoto(photo){
+   hasPhoto=true;
+   if(!draftWritePhoto(key,photo)){
+    // Не хватило места под фото: текст черновика всё равно сохраняем,
+    // а фото при восстановлении останется исходным.
+    hasPhoto=false;
+   }
+   saveFields();
+  },
+  clear(){draftClear(key);hasPhoto=false;if(activeDraftSave===saveFields)activeDraftSave=null}
+ };
+}
+// Страховка на случай, если приложение свернут/убьют сразу после ввода:
+// input уже сохраняет черновик, но продублируем при уходе в фон.
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&activeDraftSave)activeDraftSave()});
+window.addEventListener('pagehide',()=>{if(activeDraftSave)activeDraftSave()});
+
+function alive(arr){return arr.filter(x=>!x.deletedAt)}
+function byRank(a,b){return (a.rank||0)-(b.rank||0)||String(a.createdAt).localeCompare(String(b.createdAt))}
+function profileName(id,record){
+ if(record?.authorName)return record.authorName;
+ if(id&&id===myId())return myName();
+ return PROFILES[id]||id||'';
+}
+function ownerName(x){return x?.ownerName||profileName(x?.owner,x)}
+function sectionInfo(){return SECTIONS.find(x=>x.id===ui.section)}
+function render(){
+ if(!currentUser()){renderOnboarding();return}
+ const info=sectionInfo();
+ const initial=esc((myName().trim()[0]||'Б').toUpperCase());
+ document.getElementById('app').innerHTML=`
+  <header class="top">
+   <div><div class="eyebrow">Basics</div><h1>${info.title} <span aria-hidden="true">✿</span></h1><p class="subtitle">${info.sub}</p><div class="sync-pill ${syncPillClass()}" id="syncPill">${esc(syncStatusText())}</div></div>
+   <button class="me-chip" id="profileBtn" aria-label="Профиль и настройки"><span class="avatar d">${initial}</span><span>${esc(myName())}</span></button>
+  </header>
+  <div id="content">${renderSection()}</div>`;
+ document.getElementById('nav').style.display='';
+ document.getElementById('nav').innerHTML=SECTIONS.map(s=>`<button class="${ui.section===s.id?'active':''}" data-section="${s.id}" aria-current="${ui.section===s.id}"><span class="ico">${s.icon}</span>${s.label}</button>`).join('');
+ bindCommon(); bindSection();
+ window.__basicsReady=true;
+ if(window.BasicsNative&&BasicsNative.healthCheck)BasicsNative.healthCheck(APP_VERSION);
+}
+function renderOnboarding(){
+ document.getElementById('nav').style.display='none';
+ document.getElementById('nav').innerHTML='';
+ document.getElementById('app').innerHTML=`
+  <div class="onboarding"><section class="card onboarding-card">
+   <div class="eyebrow">Basics</div>
+   <h1>Как тебя зовут? <span aria-hidden="true">✿</span></h1>
+   <p class="subtitle">Это имя будет стоять у твоих записей и хотелок. Чужие хотелки можно будет смотреть, а менять — только свои.</p>
+   <button type="button" class="google-btn" id="googleSignInBtn"><span class="g">G</span> Войти через Google</button>
+   <p class="small" style="text-align:center">Вход нужен для синхронизации с партнёром. Без входа данные останутся только на этом телефоне и не пропадут.</p>
+   <form class="form" id="onboardingForm">
+    <div class="name-choices">
+     <button type="button" data-name-choice="Даня">Даня</button>
+     <button type="button" data-name-choice="Бубелечек">Бубелечек</button>
+    </div>
+    ${field('Твоё имя',`<input class="field" id="onboardingName" name="name" required maxlength="40" autocomplete="name" placeholder="Например, Даня">`)}
+    <button class="primary">Начать</button>
+   </form>
+  </section></div>`;
+ const gb=document.getElementById('googleSignInBtn'); if(gb)gb.onclick=()=>signInWithGoogle();
+ const input=document.getElementById('onboardingName');
+ const syncChoices=()=>{
+  document.querySelectorAll('[data-name-choice]').forEach(b=>b.classList.toggle('active',b.dataset.nameChoice===input.value.trim()));
+ };
+ document.querySelectorAll('[data-name-choice]').forEach(b=>b.onclick=()=>{input.value=b.dataset.nameChoice;syncChoices();input.focus()});
+ input.oninput=syncChoices;
+ document.getElementById('onboardingForm').onsubmit=e=>{
+  e.preventDefault();
+  const name=input.value.trim().replace(/\s+/g,' ');
+  if(!name){showToast('Напиши своё имя');input.focus();return}
+  const knownId=Object.entries(PROFILES).find(([,n])=>n.toLowerCase()===name.toLowerCase())?.[0];
+  state.user={id:knownId||('user-'+uid()),name,chosenAt:now()};
+  save({type:'chooseName',userId:state.user.id,name});
+  render();
+  showToast('Привет, '+name+'!');
+  if(window.__basicsPendingShare){const p=window.__basicsPendingShare;window.__basicsPendingShare=null;setTimeout(()=>handleShare(p),250)}
+ };
+ window.__basicsReady=true;
+ if(window.BasicsNative&&BasicsNative.healthCheck)BasicsNative.healthCheck(APP_VERSION);
+}
+function openProfile(){
+ const user=currentUser();if(!user)return;
+ const initial=esc((user.name.trim()[0]||'Б').toUpperCase());
+ openModal(`<div class="profile-head"><div class="avatar d">${initial}</div><div><h2 style="margin:0">${esc(user.name)}</h2><div class="small">Твои записи и хотелки подписаны этим именем.</div></div></div>
+ <form class="form" id="profileForm">
+  ${field('Имя',`<input class="field" name="name" required maxlength="40" value="${esc(user.name)}">`)}
+  <div class="actions"><button type="button" class="secondary" onclick="closeModal()">Закрыть</button><button class="primary">Сохранить имя</button></div>
+ </form>
+ <div class="section-title"><span>Синхронизация</span></div>
+ <div id="syncProfileBox">${syncProfileHtml()}</div>
+ <p class="small" style="text-align:center;margin-top:18px">Basics ${APP_VERSION}</p>`);
+ document.getElementById('profileForm').onsubmit=e=>{
+  e.preventDefault();
+  const name=String(new FormData(e.target).get('name')||'').trim().replace(/\s+/g,' ');
+  if(!name)return;
+  state.user.name=name;
+  save({type:'renameUser',userId:state.user.id,name});
+  updateMyMemberName(name);
+  closeModal();render();showToast('Имя сохранено');
+ };
+ bindSyncProfile();
+}
+function bindCommon(){
+ const pb=document.getElementById('profileBtn'); if(pb)pb.onclick=openProfile;
+ document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{ui.section=b.dataset.section;ui.query='';render();window.scrollTo({top:0})});
+}
+function renderSection(){
+ if(ui.section==='products'||ui.section==='household')return renderList(ui.section);
+ if(ui.section==='recipes')return renderRecipes();
+ if(ui.section==='home')return renderPurchases('home');
+ return renderWishes();
+}
+function listToolbar(kind){
+ return `<div class="toolbar"><label class="search">⌕<input id="searchInput" placeholder="Поиск" value="${esc(ui.query)}"></label>
+ <div class="mode"><button data-mode="all" class="${ui.mode==='all'?'active':''}">Все</button><button data-mode="categories" class="${ui.mode==='categories'?'active':''}">Категории</button></div></div>
+ <button class="add-btn" id="addItem">+ Добавить ${kind==='products'?'продукт':'вещь'}</button>`;
+}
+function renderList(kind){
+ let items=alive(state[kind]).slice().sort(byRank);
+ const q=ui.query.trim().toLowerCase();
+ if(q)items=items.filter(x=>(x.name+' '+x.category+' '+(x.comment||'')).toLowerCase().includes(q));
+ const active=items.filter(x=>!x.done), done=items.filter(x=>x.done);
+ let body='';
+ if(ui.mode==='categories'){
+   for(const cat of CATEGORIES[kind]){
+     const group=active.filter(x=>x.category===cat);
+     if(group.length)body+=`<div class="section-title"><span>${esc(cat)}</span><small>${group.length}</small></div>`+group.map(x=>listRow(kind,x,false)).join('');
+   }
+ }else body=active.map(x=>listRow(kind,x,ui.mode==='all')).join('');
+ if(!active.length)body=`<div class="card empty"><div class="big">🌼</div><strong>Пока пусто</strong><div class="small">Добавь первый пункт кнопкой выше.</div></div>`;
+ let doneHtml='';
+ if(done.length)doneHtml=`<div class="section-title"><span>Куплено / готово</span><button class="ghost-btn danger" id="clearDone">Удалить все (${done.length})</button></div>`+done.map(x=>listRow(kind,x,false)).join('');
+ return listToolbar(kind)+body+doneHtml;
+}
+function listRow(kind,x,draggable){
+ return `<div class="row-wrap" data-wrap="${x.id}"><div class="swipe-bg">Удалить</div>
+ <article class="card list-row ${x.done?'done':''}" data-row="${x.id}" data-kind="${kind}">
+  <button class="check ${x.done?'on':''}" data-check="${x.id}" aria-label="${x.done?'Снять отметку куплено':'Отметить куплено'}: ${esc(x.name)}" title="Куплено">${x.done?'✓':''}</button>
+  ${x.photo?`<img class="list-thumb" src="${esc(x.photo)}" alt="">`:''}
+  <button class="item-main" data-edit="${x.id}"><div class="item-name">${esc(x.name)}</div>
+  <div class="meta">${x.done?'<span class="pill">✓ Куплено</span>':''}<span class="pill">${esc(x.amount)} ${esc(x.unit)}</span><span class="pill pink">${esc(x.category)}</span>добавил(а): ${esc(profileName(x.author,x))}${x.comment?`<br>${esc(x.comment)}`:''}</div></button>
+  ${draggable?`<button class="handle" data-handle="${x.id}" aria-label="Перетащить ${esc(x.name)}">≡</button>`:''}
+ </article></div>`;
+}
+function renderRecipes(){
+ const all=alive(state.recipes);
+ const archivedCount=all.filter(r=>r.archived).length;
+ let items=all.filter(r=>!!r.archived===ui.recipesArchived).slice().sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
+ const q=ui.recipeQuery.trim().toLowerCase();
+ if(q)items=items.filter(x=>(x.name+' '+x.ingredients+' '+x.notes).toLowerCase().includes(q));
+ return `<div class="toolbar"><label class="search">⌕<input id="recipeSearch" placeholder="Найти рецепт" value="${esc(ui.recipeQuery)}"></label></div>
+ <div class="mode" style="margin:0 0 14px"><button data-recipes-view="main" class="${!ui.recipesArchived?'active':''}" style="flex:1">Рецепты</button><button data-recipes-view="archived" class="${ui.recipesArchived?'active':''}" style="flex:1">Убранные (${archivedCount})</button></div>
+ <div class="recipe-grid">${items.length?items.map(r=>`<div class="recipe-card-wrap"><button class="card recipe-card ${r.cooked?'cooked':''}" data-recipe="${r.id}">
+   ${r.photo?`<img src="${esc(r.photo)}" alt="${esc(r.name)}">`:`<div class="photo-placeholder">🍰</div>`}
+   <div class="recipe-body"><h3>${esc(r.name)}</h3><div class="meta">⏱ ${esc(r.time||'время не указано')} · добавил(а): ${esc(profileName(r.author,r))}${r.archived?' · убран':''}${r.cooked?' · ✓ Приготовлено':''}</div><div class="meta">${esc((r.notes||r.ingredients||'').split('\n')[0])}</div></div>
+ </button><button type="button" class="mark-btn recipe-mark ${r.cooked?'on':''}" data-recipe-cooked="${r.id}" aria-label="${r.cooked?'Снять отметку приготовлено':'Отметить приготовлено'}: ${esc(r.name)}">${r.cooked?'✓ Приготовлено':'Приготовлено'}</button></div>`).join(''):`<div class="card empty"><div class="big">📖</div><strong>${ui.recipesArchived?'Убранных рецептов нет':'Рецептов пока нет'}</strong>${ui.recipesArchived?'<div class="small">Сюда попадут рецепты, убранные кнопкой «Убрать рецепт».</div>':''}</div>`}</div>
+ ${ui.recipesArchived?'':'<button class="add-btn" id="addRecipe">+ Добавить рецепт</button>'}`;
+}
+function purchaseCard(kind,x,canEdit){
+ const locked=!canEdit;
+ return `<div class="row-wrap" data-wrap="${x.id}"><div class="swipe-bg">${canEdit?'Удалить':'Только смотреть'}</div>
+ <article class="card purchase ${locked?'locked':''} ${x.status==='куплено'?'bought':''}" data-row="${x.id}" data-kind="${kind}">
+  <div class="thumb">${x.photo?`<img src="${esc(x.photo)}" alt="${esc(x.name)}">`:(kind==='home'?'🛋️':'♡')}</div>
+  <button class="item-main" data-purchase="${x.id}"><div class="item-name">${esc(x.name)}</div>
+  <div class="meta"><span class="pill ${x.status==='ОЧЕНЬ НАДО'?'rose':x.status==='куплено'?'':'pink'} status">${esc(x.status)}</span>добавил(а): ${esc(profileName(x.author,x))}${locked?' · только смотреть':''}</div>
+  ${x.description?`<div class="meta">${esc(x.description)}</div>`:''}
+</button>
+  <div><div class="price">${money(x.price)}</div>${canEdit?`<button type="button" class="mark-btn ${x.status==='куплено'?'on':''}" data-bought="${x.id}" data-kind="${kind}" aria-label="${x.status==='куплено'?'Снять отметку куплено':'Отметить куплено'}: ${esc(x.name)}">${x.status==='куплено'?'✓ Куплено':'Куплено'}</button><button class="handle" data-handle="${x.id}" aria-label="Перетащить ${esc(x.name)}">≡</button>`:''}</div>
+ </article></div>`;
+}
+function purchaseGroups(kind,items,canEditFn){
+ let html='';
+ for(const status of STATUSES){
+   const group=items.filter(x=>x.status===status).sort(byRank);
+   if(group.length)html+=`<div class="section-title"><span>${status}</span><small>${group.length} · ${money(group.reduce((s,x)=>s+Number(x.price||0),0))}</small></div>`+group.map(x=>purchaseCard(kind,x,canEditFn(x))).join('');
+ }
+ return html;
+}
+function renderPurchases(kind){
+ const items=alive(state.home);
+ const total=items.filter(x=>x.status!=='куплено').reduce((s,x)=>s+Number(x.price||0),0);
+ const all=items.reduce((s,x)=>s+Number(x.price||0),0);
+ return `<div class="total"><span>Ещё купить<br><small class="small">всего со всеми: ${money(all)}</small></span><strong>${money(total)}</strong></div>
+ <button class="add-btn" id="addPurchase">+ Добавить покупку</button>
+ ${items.length?purchaseGroups('home',items,()=>true):`<div class="card empty"><div class="big">🏠</div><strong>Пока пусто</strong></div>`}`;
+}
+function renderWishes(){
+ const partner=partnerInfo();
+ const viewingMine=ui.wishView!=='partner';
+ const allWishes=alive(state.wishes);
+ const items=allWishes.filter(x=>viewingMine?isMineWish(x):!isMineWish(x));
+ const partnerCount=allWishes.filter(x=>!isMineWish(x)).length;
+ const total=items.filter(x=>x.status!=='куплено').reduce((s,x)=>s+Number(x.price||0),0);
+ const canEdit=viewingMine;
+ const partnerLabel=partner.name;
+ return `<div class="profile" aria-label="Чьи хотелки смотреть">
+   <button class="${viewingMine?'active':''}" data-wish-view="mine">Мои</button>
+   <button class="${!viewingMine?'active':''}" data-wish-view="partner">${esc(partnerLabel)}${partnerCount?' ('+partnerCount+')':''}</button>
+ </div>
+ <div class="total"><span>${canEdit?'Твои хотелки':'Хотелки: '+esc(partnerLabel)+' · только смотреть'}<br><small class="small">ещё купить</small></span><strong>${money(total)}</strong></div>
+ ${canEdit?`<button class="add-btn" id="addWish">+ Добавить хотелку</button>`:`<div class="card empty">Чужие хотелки можно смотреть, но менять может только ${esc(partnerLabel)}.</div>`}
+ ${items.length?purchaseGroups('wishes',items,x=>isMineWish(x)):`<div class="card empty"><div class="big">♡</div><strong>Пока пусто</strong></div>`}`;
+}
+function bindSection(){
+ const search=document.getElementById('searchInput');
+ if(search)search.oninput=()=>{ui.query=search.value;const pos=search.selectionStart;render();const n=document.getElementById('searchInput');n.focus();n.setSelectionRange(pos,pos)};
+ document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{ui.mode=b.dataset.mode;render()});
+ document.querySelectorAll('[data-check]').forEach(b=>b.onclick=()=>toggleDone(b.dataset.check));
+ document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openListForm(ui.section,b.dataset.edit));
+ const add=document.getElementById('addItem'); if(add)add.onclick=()=>openListForm(ui.section,null);
+ const clear=document.getElementById('clearDone'); if(clear)clear.onclick=clearCompleted;
+ const rs=document.getElementById('recipeSearch');
+ if(rs)rs.oninput=()=>{ui.recipeQuery=rs.value;const pos=rs.selectionStart;render();const n=document.getElementById('recipeSearch');n.focus();n.setSelectionRange(pos,pos)};
+ document.querySelectorAll('[data-recipes-view]').forEach(b=>b.onclick=()=>{ui.recipesArchived=b.dataset.recipesView==='archived';render()});
+ document.querySelectorAll('[data-recipe]').forEach(b=>b.onclick=()=>openRecipe(b.dataset.recipe));
+ document.querySelectorAll('[data-recipe-cooked]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleRecipeCooked(b.dataset.recipeCooked)});
+ document.querySelectorAll('[data-bought]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleBought(b.dataset.kind,b.dataset.bought)});
+ const ar=document.getElementById('addRecipe'); if(ar)ar.onclick=()=>openRecipeForm(null);
+ document.querySelectorAll('[data-wish-view]').forEach(b=>b.onclick=()=>{ui.wishView=b.dataset.wishView;render()});
+ const ap=document.getElementById('addPurchase'); if(ap)ap.onclick=()=>openPurchaseForm('home',null);
+ const aw=document.getElementById('addWish'); if(aw)aw.onclick=()=>openPurchaseForm('wishes',null);
+ document.querySelectorAll('[data-purchase]').forEach(b=>b.onclick=()=>openPurchaseForm(ui.section,b.dataset.purchase));
+ bindSwipe(); bindDrag();
+}
+function findRecord(kind,id){return state[kind].find(x=>x.id===id)}
+function toggleDone(id){const x=findRecord(ui.section,id);if(!x)return;x.done=!x.done;x.updatedAt=now();save({type:'update',kind:ui.section,id});render()}
+function toggleBought(kind,id){
+ const x=findRecord(kind,id);if(!x)return;
+ if(kind==='wishes'&&!isMineWish(x)){showToast('Чужие хотелки отмечать нельзя');return}
+ if(x.status==='куплено'){x.status=x.prevStatus&&x.prevStatus!=='куплено'?x.prevStatus:'Круто было бы'}
+ else{x.prevStatus=x.status;x.status='куплено'}
+ x.updatedAt=now();save({type:'update',kind,id});render();
+}
+function toggleRecipeCooked(id){
+ const r=findRecord('recipes',id);if(!r)return;
+ r.cooked=!r.cooked;r.updatedAt=now();save({type:'update',kind:'recipes',id});render();
+}
+function softDelete(kind,id){
+ const x=findRecord(kind,id);if(!x)return;
+ if(kind==='wishes'&&!isMineWish(x)){showToast('Чужие хотелки удалять нельзя');return}
+ const prev=JSON.parse(JSON.stringify(x));
+ x.deletedAt=now();x.updatedAt=now();save({type:'delete',kind,id});
+ lastUndo=()=>{Object.assign(x,prev);x.deletedAt=null;x.updatedAt=now();save({type:'restore',kind,id});render()};
+ render();showToast('Удалено',true);
+}
+function setRecipeArchived(id,archived){
+ const r=findRecord('recipes',id);if(!r)return;
+ r.archived=archived;r.updatedAt=now();save({type:archived?'archive':'restoreArchive',kind:'recipes',id});
+ closeModal();ui.recipesArchived=archived;render();showToast(archived?'Рецепт убран. Его можно вернуть в «Убранные».':'Рецепт возвращён');
+}
+function clearCompleted(){
+ const kind=ui.section;const done=alive(state[kind]).filter(x=>x.done);
+ const prev=done.map(x=>JSON.parse(JSON.stringify(x)));
+ done.forEach(x=>{x.deletedAt=now();x.updatedAt=now()});
+ save({type:'bulkDelete',kind,ids:done.map(x=>x.id)});
+ lastUndo=()=>{prev.forEach(p=>{const x=findRecord(kind,p.id);if(x)Object.assign(x,p)});save({type:'restoreBulk',kind,ids:prev.map(x=>x.id)});render()};
+ render();showToast(`Удалено готовых: ${done.length}`,true);
+}
+function showToast(text,undo=false){
+ const t=document.getElementById('toast');
+ t.innerHTML=`<div class="toast"><span>${esc(text)}</span>${undo?'<button id="undoBtn">Отменить</button>':''}</div>`;
+ const b=document.getElementById('undoBtn');if(b)b.onclick=()=>{if(lastUndo)lastUndo();lastUndo=null;t.innerHTML=''};
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.innerHTML='';lastUndo=null},5200);
+}
+function openModal(html){
+ document.getElementById('modal').innerHTML=`<div class="modal-back" id="modalBack"><section class="sheet" role="dialog" aria-modal="true">${html}</section></div>`;
+ document.getElementById('modalBack').onclick=e=>{if(e.target.id==='modalBack')closeModal()};
+}
+function closeModal(){activeDraftSave=null;document.getElementById('modal').innerHTML=''}
+function field(label,inner){return `<label>${label}${inner}</label>`}
+function openListForm(kind,id){
+ const x=id?findRecord(kind,id):null;
+ let photo=x?.photo||'';
+ openModal(`<h2>${x?'Изменить':'Добавить'}</h2><p class="small">Количество обязательно с единицей.</p>
+ <form class="form" id="listForm">
+  ${photo?`<img class="photo-preview" src="${esc(photo)}" alt="Фото">`:`<div class="photo-placeholder">${kind==='products'?'🛒':'🧺'}</div>`}
+  ${photoSearchHtml('list',x?.name||'',kind==='products'?'Например, молоко':'Например, корм для кота')}
+  ${field('Название',`<input class="field" name="name" required value="${esc(x?.name||'')}" placeholder="Например, молоко">`)}
+  <div class="grid2">${field('Количество',`<input class="field" name="amount" required inputmode="decimal" value="${esc(x?.amount??1)}">`)}
+  ${field('Единица',`<select class="field" name="unit">${UNITS.map(u=>`<option ${x?.unit===u?'selected':''}>${u}</option>`).join('')}</select>`)}</div>
+  ${field('Категория',`<select class="field" name="category">${CATEGORIES[kind].map(c=>`<option ${x?.category===c?'selected':''}>${c}</option>`).join('')}</select>`)}
+  ${field('Комментарий',`<textarea class="field" name="comment" placeholder="Необязательно">${esc(x?.comment||'')}</textarea>`)}
+  <div class="actions"><button type="button" class="secondary" onclick="closeModal()">Отмена</button><button class="primary">Сохранить</button></div>
+  ${x?`<button type="button" class="ghost-btn danger" id="deleteBtn">Удалить пункт</button>`:''}
+ </form>`);
+ const draft=bindFormDraft(document.getElementById('listForm'),kind+':'+(id||'new'),{initialPhoto:photo,setPhotoValue:v=>{photo=v;setPhotoPreview(photo,'Фото',kind==='products'?'🛒':'🧺')}});
+ bindPhotoSearch('list',()=>document.querySelector('#listForm [name=name]')?.value,v=>{photo=v;setPhotoPreview(photo,'Фото',kind==='products'?'🛒':'🧺');draft.savePhoto(photo)},()=>({section:kind,category:document.querySelector('#listForm [name=category]')?.value||''}),1);
+ document.getElementById('listForm').onsubmit=e=>{
+  e.preventDefault();const f=new FormData(e.target);
+  const amount=Number(String(f.get('amount')).replace(',','.'));
+  if(!String(f.get('name')).trim()||!(amount>0)){showToast('Нужно название и количество больше нуля');return}
+  const data={name:String(f.get('name')).trim(),amount,unit:f.get('unit'),category:f.get('category'),comment:String(f.get('comment')||'').trim(),photo,updatedAt:now()};
+  if(x)Object.assign(x,data);else state[kind].push(Object.assign(baseRecord(myId(),myName()),data,{done:false}));
+  draft.clear();
+  save({type:x?'update':'create',kind,id:x?.id});closeModal();render();showToast('Сохранено');
+ };
+ const del=document.getElementById('deleteBtn');if(del)del.onclick=()=>{draft.clear();closeModal();softDelete(kind,id)};
+}
+function photoButtons(prefix){
+ return `<div class="actions">
+  <button type="button" class="secondary" data-photo-gallery="${prefix}">Из галереи</button>
+  <button type="button" class="secondary" data-photo-camera="${prefix}">Сфотографировать</button>
+  <button type="button" class="ghost-btn" data-photo-remove="${prefix}">Убрать фото</button></div>`;
+}
+function bindPhoto(prefix,get,set,aspect=1){
+ document.querySelectorAll(`[data-photo-gallery="${prefix}"]`).forEach(b=>b.onclick=()=>pickPhoto(false,set,aspect));
+ document.querySelectorAll(`[data-photo-camera="${prefix}"]`).forEach(b=>b.onclick=()=>pickPhoto(true,set,aspect));
+ document.querySelectorAll(`[data-photo-remove="${prefix}"]`).forEach(b=>b.onclick=()=>set(''));
+}
+
+function photoSearchHtml(prefix,name,placeholder){
+ return `<div class="grid2"><label>Поиск фото<input class="field" id="${prefix}PhotoQuery" value="${esc(name||'')}" placeholder="${esc(placeholder||'Например, молоко')}"></label>
+ <button type="button" class="secondary" data-photo-search="${prefix}" style="align-self:end">Найти фото</button></div>
+ <div id="${prefix}PhotoResults"></div>`;
+}
+function setPhotoPreview(photo,alt,emoji){
+ const img=document.querySelector('.sheet .photo-preview,.sheet .photo-placeholder');
+ if(!img)return;
+ img.outerHTML=photo?`<img class="photo-preview" src="${esc(photo)}" alt="${esc(alt||'Фото')}">`:`<div class="photo-placeholder">${emoji||'🖼️'}</div>`;
+}
+function bindPhotoSearch(prefix,getName,onPick,context={},aspect=1){
+ const btn=document.querySelector(`[data-photo-search="${prefix}"]`);if(!btn)return;
+ btn.onclick=async()=>{
+  const input=document.getElementById(prefix+'PhotoQuery');
+  const q=(input?.value||'').trim()||String(getName?.()||'').trim();
+  const box=document.getElementById(prefix+'PhotoResults');
+  if(!q){box.innerHTML='<p class="small">Сначала напиши название.</p>';return}
+  box.innerHTML='<p class="small">Ищу готовые фото…</p>';
+  try{
+   const results=await searchImages(q,typeof context==='function'?context():context);
+   if(!results.length){box.innerHTML=`<p class="small">Ничего не нашлось. Попробуй другое название${prefix==='list'?'':', галерею или камеру'}.</p>`;return}
+   box.innerHTML=`<p class="small">Выбери фото.</p><div class="image-results">${results.map((x,i)=>`<button type="button" data-img="${i}" aria-label="Выбрать фото"><img src="${esc(x.thumb)}" alt=""></button>`).join('')}</div>`;
+   box.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>{const x=results[Number(b.dataset.img)];openCropPhoto(x.thumb||x.url,v=>{onPick(v);box.innerHTML='<p class="small">Фото выбрано.</p>'},aspect,{remote:true})});
+  }catch(e){box.innerHTML=`<p class="small">Поиск фото сейчас недоступен.${prefix==='list'?' Попробуй ещё раз позже.':' Можно выбрать из галереи или сфотографировать.'}</p>`}
+ };
+}
+function pickPhoto(camera,cb,aspect=1){
+ photoCallback={cb,aspect};
+ const input=document.getElementById(camera?'cameraInput':'fileInput');
+ input.value='';input.click();
+}
+async function handlePhotoFile(file){
+ if(!file||!photoCallback)return;
+ const {cb,aspect}=photoCallback;photoCallback=null;
+ openCropPhoto(file,cb,aspect);
+}
+function loadCropImage(src,remote){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();
+  if(remote&&/^https?:\/\//.test(src))img.crossOrigin='anonymous';
+  img.onload=()=>resolve(img);
+  img.onerror=reject;
+  img.src=src;
+ });
+}
+function compressWholePhoto(img){
+ const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;const scale=Math.min(1,720/Math.max(iw,ih));
+ const canvas=document.createElement('canvas');
+ canvas.width=Math.max(1,Math.round(iw*scale));
+ canvas.height=Math.max(1,Math.round(ih*scale));
+ canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+ return canvas.toDataURL('image/jpeg',.72);
+}
+async function openCropPhoto(source,cb,aspect=1,opts={}){
+ const isFile=typeof Blob!=='undefined'&&source instanceof Blob;
+ const src=isFile?URL.createObjectURL(source):String(source||'');
+ let img;
+ try{img=await loadCropImage(src,opts.remote)}
+ catch{
+  if(isFile)URL.revokeObjectURL(src);
+  if(opts.remote){cb(src);return}
+  showToast('Не удалось открыть фото');return;
+ }
+ const box=document.getElementById('crop');
+ box.innerHTML=`<div class="crop-back" role="dialog" aria-modal="true" aria-label="Обрезать фото">
+  <div class="crop-top"><button type="button" class="crop-back-btn" id="cropCancel" aria-label="Отмена">‹</button><h2>Обрезать фото</h2><button type="button" class="crop-skip" id="cropSkip">Без обрезки</button></div>
+  <div class="crop-stage" id="cropStage"><img id="cropImg" alt="Фото для обрезки"><div class="crop-frame" id="cropFrame">${['nw','n','ne','e','se','s','sw','w'].map(h=>`<div class="crop-handle" data-h="${h}"></div>`).join('')}</div></div>
+  <div class="crop-bar">
+   <div class="crop-actions" id="cropChips">
+    <button type="button" class="crop-rotate" id="cropRotate" aria-label="Повернуть">⟳ Повернуть</button>
+    <button type="button" data-ratio="free" class="active">Свободно</button>
+    <button type="button" data-ratio="1">1:1</button>
+    <button type="button" data-ratio="1.3333">4:3</button>
+    <button type="button" data-ratio="1.7778">16:9</button>
+   </div>
+   <button type="button" class="crop-done" id="cropApply" aria-label="Готово">✓</button>
+  </div></div>`;
+ const stage=document.getElementById('cropStage');
+ const el=document.getElementById('cropImg');
+ const frame=document.getElementById('cropFrame');
+ el.src=src;
+ let rot=0; // 0,90,180,270
+ const dims=()=>rot%180?{w:img.naturalHeight,h:img.naturalWidth}:{w:img.naturalWidth,h:img.naturalHeight};
+ let ratio=null; // null = свободно
+ let zoom=1,ix=0,iy=0; // image offset in stage coords
+ let fx=0,fy=0,fw=0,fh=0; // frame rect
+ const sw=()=>stage.clientWidth,sh=()=>stage.clientHeight;
+ const fitScale=()=>{const d=dims();return Math.min((sw()-24)/d.w,(sh()-24)/d.h)};
+ const scale=()=>fitScale()*zoom;
+ const imgRect=()=>{const d=dims();return{x:ix,y:iy,w:d.w*scale(),h:d.h*scale()}};
+ function layoutImage(){
+  const r=imgRect();
+  el.style.width=r.w+'px';el.style.height=r.h+'px';
+  el.style.transform=`translate(${r.x}px,${r.y}px)`;
+ }
+ function layoutFrame(){
+  frame.style.left=fx+'px';frame.style.top=fy+'px';
+  frame.style.width=fw+'px';frame.style.height=fh+'px';
+ }
+ function clampFrame(){
+  const r=imgRect(),min=56;
+  fw=Math.max(min,Math.min(fw,r.w));fh=Math.max(min,Math.min(fh,r.h));
+  if(ratio){fh=fw/ratio;if(fh>r.h){fh=r.h;fw=fh*ratio}if(fh<min){fh=min;fw=fh*ratio}}
+  fx=Math.min(Math.max(fx,r.x),r.x+r.w-fw);
+  fy=Math.min(Math.max(fy,r.y),r.y+r.h-fh);
+ }
+ function resetView(){
+  zoom=1;const d=dims(),s=fitScale();
+  ix=(sw()-d.w*s)/2;iy=(sh()-d.h*s)/2;
+  const r=imgRect(),inset=Math.min(r.w,r.h)*0.07;
+  fx=r.x+inset;fy=r.y+inset;fw=r.w-inset*2;fh=r.h-inset*2;
+  if(ratio){const cx=fx+fw/2,cy=fy+fh/2;fw=Math.min(fw,fh*ratio);fh=fw/ratio;fx=cx-fw/2;fy=cy-fh/2}
+  clampFrame();layoutImage();layoutFrame();
+ }
+ resetView();
+ // --- жесты: рамка двигается изнутри, углы/края тянутся, вне рамки двигается фото, щипок — масштаб фото
+ const pointers=new Map();let mode=null,handle=null,last=null,pinchDist=0;
+ const stagePos=e=>{const r=stage.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+ stage.addEventListener('pointerdown',e=>{
+  try{stage.setPointerCapture?.(e.pointerId)}catch{}
+  const p=stagePos(e);pointers.set(e.pointerId,p);last=p;
+  if(pointers.size===2){const q=[...pointers.values()];pinchDist=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y);mode='pinch';return}
+  const h=e.target.closest?.('.crop-handle');
+  if(h){mode='resize';handle=h.dataset.h}
+  else if(p.x>=fx&&p.x<=fx+fw&&p.y>=fy&&p.y<=fy+fh)mode='move-frame';
+  else mode='pan-image';
+ });
+ stage.addEventListener('pointermove',e=>{
+  if(!pointers.has(e.pointerId))return;
+  const p=stagePos(e),prev=pointers.get(e.pointerId);
+  pointers.set(e.pointerId,p);
+  const dx=p.x-prev.x,dy=p.y-prev.y;
+  if(mode==='pinch'&&pointers.size===2){
+   const q=[...pointers.values()],dist=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y);
+   const cx=(q[0].x+q[1].x)/2,cy=(q[0].y+q[1].y)/2;
+   if(pinchDist>0){
+    const old=scale();zoom=Math.min(5,Math.max(1,zoom*dist/pinchDist));
+    const k=scale()/old;ix=cx-(cx-ix)*k;iy=cy-(cy-iy)*k;
+    layoutImage();clampFrame();layoutFrame();
+   }
+   pinchDist=dist;return;
+  }
+  if(mode==='move-frame'){fx+=dx;fy+=dy;clampFrame();layoutFrame()}
+  else if(mode==='pan-image'){ix+=dx;iy+=dy;layoutImage();clampFrame();layoutFrame()}
+  else if(mode==='resize'){
+   let x1=fx,y1=fy,x2=fx+fw,y2=fy+fh;const r=imgRect(),min=56;
+   if(handle.includes('w'))x1=Math.min(Math.max(p.x,r.x),x2-min);
+   if(handle.includes('e'))x2=Math.max(Math.min(p.x,r.x+r.w),x1+min);
+   if(handle.includes('n'))y1=Math.min(Math.max(p.y,r.y),y2-min);
+   if(handle.includes('s'))y2=Math.max(Math.min(p.y,r.y+r.h),y1+min);
+   if(ratio){
+    // держим соотношение от неподвижного угла/края
+    if(handle==='n'||handle==='s'){const w=(y2-y1)*ratio,cx=(x1+x2)/2;x1=cx-w/2;x2=cx+w/2}
+    else{const h=(x2-x1)/ratio;if(handle.includes('n'))y1=y2-h;else y2=y1+h}
+   }
+   fx=x1;fy=y1;fw=x2-x1;fh=y2-y1;clampFrame();layoutFrame();
+  }
+  last=p;
+ });
+ const endPointer=e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinchDist=0;if(!pointers.size){mode=null;handle=null}};
+ stage.addEventListener('pointerup',endPointer);
+ stage.addEventListener('pointercancel',endPointer);
+ stage.addEventListener('wheel',e=>{
+  e.preventDefault();const p=stagePos(e),old=scale();
+  zoom=Math.min(5,Math.max(1,zoom*(e.deltaY<0?1.08:0.92)));
+  const k=scale()/old;ix=p.x-(p.x-ix)*k;iy=p.y-(p.y-iy)*k;
+  layoutImage();clampFrame();layoutFrame();
+ },{passive:false});
+ document.getElementById('cropChips').addEventListener('click',e=>{
+  const b=e.target.closest('[data-ratio]');if(!b)return;
+  document.querySelectorAll('#cropChips button').forEach(x=>x.classList.toggle('active',x===b));
+  ratio=b.dataset.ratio==='free'?null:Number(b.dataset.ratio);
+  if(ratio){const cx=fx+fw/2,cy=fy+fh/2;fw=Math.min(fw,fh*ratio*1.6);fh=fw/ratio;fx=cx-fw/2;fy=cy-fh/2;clampFrame();layoutFrame()}
+ });
+ document.getElementById('cropRotate').onclick=()=>{
+  rot=(rot+90)%360;
+  // перерисовываем источник повёрнутым, чтобы экспорт и показ совпадали
+  const c=document.createElement('canvas'),d=dims();c.width=d.w;c.height=d.h;
+  const ctx=c.getContext('2d');ctx.translate(d.w/2,d.h/2);ctx.rotate(rot*Math.PI/180);
+  ctx.drawImage(img,-img.naturalWidth/2,-img.naturalHeight/2);
+  el.src=c.toDataURL('image/jpeg',.92);el.dataset.rotated='1';el._canvas=c;
+  resetView();
+ };
+ const close=()=>{box.innerHTML='';if(isFile)URL.revokeObjectURL(src)};
+ document.getElementById('cropCancel').onclick=close;
+ document.getElementById('cropSkip').onclick=()=>{
+  let value=src;
+  if(rot){try{value=compressWholePhoto(el._canvas||img)}catch{value=src}}
+  else if(!opts.remote){try{value=compressWholePhoto(img)}catch{value=src}}
+  close();cb(value);
+ };
+ document.getElementById('cropApply').onclick=()=>{
+  try{
+   const s=scale(),d=dims();
+   const sx=(fx-ix)/s,sy=(fy-iy)/s,sW=fw/s,sH=fh/s;
+   const k=Math.min(1,720/Math.max(sW,sH));
+   const outW=Math.max(1,Math.round(sW*k)),outH=Math.max(1,Math.round(sH*k));
+   const canvas=document.createElement('canvas');canvas.width=outW;canvas.height=outH;
+   const ctx=canvas.getContext('2d');
+   if(rot){
+    ctx.drawImage(el._canvas,sx,sy,sW,sH,0,0,outW,outH);
+   }else{
+    ctx.drawImage(img,sx,sy,sW,sH,0,0,outW,outH);
+   }
+   const value=canvas.toDataURL('image/jpeg',.8);
+   close();cb(value);
+  }catch{
+   close();
+   if(opts.remote){cb(src);showToast('Это фото нельзя обрезать, оставила как есть')}
+   else showToast('Не удалось обрезать фото');
+  }
+ };
+}
+document.getElementById('fileInput').onchange=e=>handlePhotoFile(e.target.files[0]);
+document.getElementById('cameraInput').onchange=e=>handlePhotoFile(e.target.files[0]);
+
+function openRecipe(id){
+ const r=findRecord('recipes',id);if(!r)return;
+ openModal(`${r.photo?`<img class="photo-preview" src="${esc(r.photo)}" alt="${esc(r.name)}">`:`<div class="photo-placeholder">🍰</div>`}
+ <h2 style="margin-top:16px">${esc(r.name)}</h2><p class="small">⏱ ${esc(r.time||'время не указано')} · добавил(а): ${esc(profileName(r.author,r))}</p>
+ <h3>Ингредиенты</h3><p style="white-space:pre-line">${esc(r.ingredients)}</p>
+ <h3>Приготовление</h3><p style="white-space:pre-line">${esc(r.method)}</p>
+ ${r.notes?`<h3>Заметки</h3><p style="white-space:pre-line">${esc(r.notes)}</p>`:''}
+ <div class="actions"><button class="secondary" onclick="closeModal()">Закрыть</button><button class="primary" id="editRecipe">Изменить</button></div>
+ <div class="actions"><button class="ghost-btn" id="archiveRecipe">${r.archived?'Вернуть рецепт':'Убрать рецепт'}</button><button class="ghost-btn danger" id="deleteRecipeDetail">Удалить рецепт</button></div>`);
+ document.getElementById('archiveRecipe').onclick=()=>setRecipeArchived(id,!r.archived);
+ document.getElementById('deleteRecipeDetail').onclick=()=>{closeModal();softDelete('recipes',id)};
+ document.getElementById('editRecipe').onclick=()=>openRecipeForm(id);
+}
+function openRecipeForm(id){
+ const r=id?findRecord('recipes',id):null;
+ let photo=r?.photo||'';
+ const draw=()=>{
+  openModal(`<h2>${r?'Изменить рецепт':'Новый рецепт'}</h2><p class="small">Фото можно найти готовое, выбрать из галереи или сфотографировать. ИИ-генерации нет.</p>
+  <form class="form" id="recipeForm">
+   ${photo?`<img class="photo-preview" src="${esc(photo)}" alt="Фото блюда">`:`<div class="photo-placeholder">🍰</div>`}
+   ${photoButtons('recipe')}
+   ${photoSearchHtml('recipe',r?.name||'','Например, борщ')}
+   ${field('Название',`<input class="field" name="name" required value="${esc(r?.name||'')}">`)}
+   ${field('Время готовки',`<input class="field" name="time" value="${esc(r?.time||'')}" placeholder="30 минут">`)}
+   ${field('Ингредиенты с граммовкой',`<textarea class="field" name="ingredients" required placeholder="Картофель — 500 г&#10;Молоко — 200 мл">${esc(r?.ingredients||'')}</textarea>`)}
+   ${field('Приготовление',`<textarea class="field" name="method" required>${esc(r?.method||'')}</textarea>`)}
+   ${field('Заметки',`<textarea class="field" name="notes">${esc(r?.notes||'')}</textarea>`)}
+   <div class="actions"><button type="button" class="secondary" onclick="closeModal()">Отмена</button><button class="primary">Сохранить рецепт</button></div>
+   ${r?`<div class="actions"><button type="button" class="ghost-btn" id="archiveRecipeForm">${r.archived?'Вернуть рецепт':'Убрать рецепт'}</button><button type="button" class="ghost-btn danger" id="deleteRecipe">Удалить рецепт</button></div>`:''}
+  </form>`);
+  const draft=bindFormDraft(document.getElementById('recipeForm'),'recipes:'+(id||'new'),{initialPhoto:photo,setPhotoValue:v=>{photo=v;setPhotoPreview(photo,'Фото блюда','🍰')}});
+  const setRecipePhoto=v=>{photo=v;setPhotoPreview(photo,'Фото блюда','🍰');draft.savePhoto(photo)};
+  bindPhoto('recipe',()=>photo,setRecipePhoto,1.6);
+  bindPhotoSearch('recipe',()=>document.querySelector('#recipeForm [name=name]')?.value,setRecipePhoto,{section:'recipes'},1.6);
+  document.getElementById('recipeForm').onsubmit=e=>{
+    e.preventDefault();const f=new FormData(e.target);
+    const data={archived:!!r?.archived,name:String(f.get('name')).trim(),time:String(f.get('time')||'').trim(),ingredients:String(f.get('ingredients')).trim(),method:String(f.get('method')).trim(),notes:String(f.get('notes')||'').trim(),photo,updatedAt:now()};
+    if(r)Object.assign(r,data);else state.recipes.push(Object.assign(baseRecord(myId(),myName()),data));
+    draft.clear();
+    save({type:r?'update':'create',kind:'recipes',id:r?.id});closeModal();render();showToast('Рецепт сохранён');
+  };
+  const arch=document.getElementById('archiveRecipeForm');if(arch)arch.onclick=()=>{draft.clear();setRecipeArchived(id,!r.archived)};
+  const del=document.getElementById('deleteRecipe');if(del)del.onclick=()=>{draft.clear();closeModal();softDelete('recipes',id)};
+ };
+ draw();
+}
+/* photo-search:start */
+async function translateRuEn(text){
+ if(!/[а-яё]/i.test(text))return text;
+ try{
+  const url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair=ru|en';
+  const r=await fetch(url);const j=await r.json();
+  return j?.responseData?.translatedText||text;
+ }catch{return text}
+}
+// Точные английские фразы для частых запросов: бесплатные источники ищут по названию файла,
+// поэтому "milk bottle" даёт бутылку молока, а просто "milk" — ещё и Harvey Milk и цены на молоко.
+// Формат: [русские варианты через |, английские фразы через |, слова-маркеры неподходящих фото через |]
+const PHOTO_DICTIONARY=[
+ // Продукты
+ ['молоко','milk bottle|glass of milk|milk carton','harvey|price|churn|vat|coronet|flax|soy|almond|oat|coconut|painting|kids|band|club|clip art|advertis|cookie|muffin|doughnut|mural|lodgings|ash|eruption|crossdresser'],
+ ['яйца|яйцо','chicken eggs|eggs in basket|brown eggs','easter|salmon|snail|insect|bird|nest|incubat|shell without|fossil'],
+ ['хлеб','loaf of bread|fresh bread|sliced bread','breadfruit|gingerbread|bread crumbs'],
+ ['сыр','cheese wheel|piece of cheese|cheese slices','cheesecake|grater'],
+ ['сливочное масло','butter block|pack of butter','butterfly|peanut'],
+ ['растительное масло','bottle of vegetable oil|sunflower oil bottle','oil painting|motor oil'],
+ ['масло','butter block|bottle of oil','butterfly|motor oil|oil painting'],
+ ['курица|куриное филе','raw whole chicken|chicken breast raw','rooster|hen|live chicken|fried|roast'],
+ ['мясо','raw meat|fresh meat cuts','cooked|barbecue|grill'],
+ ['рыба','fresh fish market|whole raw fish','aquarium|tropical|goldfish|fishing'],
+ ['картофель|картошка','potatoes|raw potatoes','potato chips|french fries|mashed'],
+ ['помидоры|помидор|томаты|томат','tomatoes|ripe tomatoes','tomato soup|ketchup'],
+ ['огурцы|огурец','cucumbers|fresh cucumber','pickled|pickle jar'],
+ ['клубника','strawberries|fresh strawberries bowl','frog|sponge|river|community center|plant|flower'],
+ ['яблоки|яблоко','apples|red apples','apple tree|orchard|iphone|macbook'],
+ ['бананы|банан','bananas|bunch of bananas','banana tree|plantation'],
+ ['кофе','coffee beans bag|cup of coffee','coffee shop|cafe interior'],
+ ['чай','box of tea|tea bags|cup of tea','tea plantation|tea ceremony'],
+ ['сахар','sugar bowl|bag of sugar','sugar cane|factory'],
+ ['мука','bag of flour|flour bowl','flour mill|factory'],
+ ['макароны|паста сухая','dry pasta|uncooked spaghetti','cooked pasta dish'],
+ ['рис','rice grains|bag of rice','rice field|paddy|terrace'],
+ ['колбаса','salami sausage|sliced sausage','hot dog'],
+ ['ветчина','sliced ham|ham slices','pig|live'],
+ ['йогурт','yogurt cup|yogurt bowl','frozen yogurt shop'],
+ ['творог','cottage cheese|curd cheese bowl','cheesecake'],
+ ['сметана','sour cream bowl|sour cream','ice cream'],
+ // Бытовое
+ ['туалетная бумага','toilet paper roll|toilet paper pack','advertis|mania|protest|orientation debate|patent'],
+ ['бумажные полотенца|бумажное полотенце','paper towel roll|kitchen paper towels',''],
+ ['стиральный порошок','laundry detergent powder|washing powder box','washing machine'],
+ ['средство для мытья посуды|моющее средство для посуды','dish soap bottle|dishwashing liquid','dishwasher'],
+ ['губки|губка для посуды','kitchen sponges|dish sponge','sea sponge|animal'],
+ ['мусорные пакеты|мусорный пакет|пакеты для мусора','garbage bags roll|trash bags','garbage truck|landfill'],
+ ['корм для кота|кошачий корм|корм для кошки','dry cat food|cat food|cat food bag','cat fish|soup|donation|sign|vietnam|ben cat|buttermaking'],
+ ['наполнитель для кота|кошачий наполнитель','cat litter bag|cat litter box',''],
+ ['батарейки|батарейка','aa batteries|alkaline batteries','car battery|battery factory'],
+ ['лампочки|лампочка','led light bulb|light bulbs','street lamp|lamp post'],
+ // Дом и хотелки
+ ['лампа настольная|настольная лампа','desk lamp|table lamp','street|plasma|festival|maker|post|museum|exhibition'],
+ ['лампа','table lamp|desk lamp','street|plasma|festival|maker|post|oil lamp|museum|exhibition'],
+ ['диван','sofa|couch furniture|modern sofa','nude|painting|street|showroom|geograph|social sofa|wooden sofa|person|woman|sims|game cc'],
+ ['кресло','armchair living room|modern armchair','wheelchair|dentist'],
+ ['стол','wooden dining table|desk table furniture','table tennis|periodic table|water table'],
+ ['стул','wooden chair furniture|dining chair','wheelchair|chairlift'],
+ ['шкаф','wardrobe cabinet furniture|wooden wardrobe',''],
+ ['кровать','bed bedroom furniture|double bed','hospital bed|river bed|flower bed'],
+ ['телевизор','flat screen television|tv screen living room','tv studio|broadcast'],
+ ['холодильник','refrigerator kitchen|fridge appliance','warehouse|industrial'],
+ ['стиральная машина|стиралка','washing machine laundry|front load washer','laundromat'],
+ ['пылесос','vacuum cleaner|robot vacuum cleaner','vacuum tube|space'],
+ ['наушники','headphones|wireless headphones|headphones product','oldest|1893|telegraph|earphones diagram|1970s|vintage'],
+ ['клавиатура','computer keyboard|mechanical keyboard','piano keyboard|musical'],
+ ['мышь компьютерная|компьютерная мышь','computer mouse|wireless mouse','animal|rodent'],
+ ['мышь','computer mouse|wireless mouse','animal|rodent|field mouse'],
+ ['монитор','computer monitor desk|desktop monitor','heart monitor|baby monitor'],
+ ['телефон|смартфон','smartphone product|mobile phone','telephone booth|old telephone|rotary'],
+ // Рецепты
+ ['борщ','borscht soup bowl|ukrainian borscht','belt|map|marker|sign|new york'],
+ ['блины|блинчики','pancakes plate|blini pancakes',''],
+ ['сырники','syrniki|cottage cheese pancakes|ukrainian syrnyky','village|club|fest'],
+ ['плов','pilaf plov dish|rice pilaf plate',''],
+ ['паста','pasta dish plate|spaghetti plate','dry pasta|uncooked'],
+ ['пицца','pizza whole|fresh pizza','pizza oven|restaurant'],
+ ['салат','fresh salad bowl|vegetable salad plate','salad bar'],
+ ['суп','soup bowl|hot soup plate','soup kitchen|can of soup'],
+ ['торт','cake whole|birthday cake','cake shop'],
+ ['вареники','vareniki dumplings plate|pierogi plate',''],
+ ['пельмени','pelmeni dumplings plate|dumplings bowl',''],
+ ['омлет','omelette plate|omelet breakfast','']
+];
+const PHOTO_CONTEXT_HINTS={
+ products:['food','grocery','product'],household:['household','cleaning','product'],
+ home:['furniture','home','product'],wishes:['product'],recipes:['dish','food','plate']
+};
+const PHOTO_CATEGORY_HINTS={
+ 'Овощи и фрукты':'fresh vegetables fruit','Молочное и яйца':'dairy eggs','Мясо и рыба':'raw meat fish',
+ 'Хлеб и выпечка':'bakery bread','Крупы, макароны и консервы':'grocery food','Заморозка':'frozen food',
+ 'Сладости и снеки':'sweets snack','Напитки':'drink beverage','Соусы, масло и специи':'sauce spice bottle',
+ 'Уборка':'cleaning supplies','Стирка':'laundry','Кухня':'kitchen','Ванная и гигиена':'bathroom hygiene',
+ 'Бумага и расходники':'paper household','Для Хьюстона':'cat pet','Техника, батарейки и лампочки':'electronics'
+};
+function normalizePhotoText(text){
+ return String(text||'').toLowerCase().replace(/ё/g,'е').replace(/^file:/,'')
+  .replace(/\.(jpe?g|png|webp)$/,'').replace(/[_-]+/g,' ')
+  .replace(/[^a-zа-я0-9\s]/gi,' ').replace(/\s+/g,' ').trim();
+}
+function stemPhotoWord(word){
+ let w=normalizePhotoText(word);
+ if(/^[а-я]+$/.test(w)){
+  const suffixes=['иями','ями','ами','ого','его','ому','ему','ыми','ими','ов','ев','ам','ям','ах','ях','ом','ем','ой','ей','ую','юю','а','я','у','ю','е','и','ы','о','й'];
+  for(const suf of suffixes){if(w.length-suf.length>=3&&w.endsWith(suf)){w=w.slice(0,-suf.length);break}}
+ }else if(/^[a-z]+$/.test(w)){
+  if(w.length>4&&w.endsWith('ies'))w=w.slice(0,-3)+'y';
+  else if(w.length>4&&w.endsWith('es'))w=w.slice(0,-2);
+  else if(w.length>3&&w.endsWith('s'))w=w.slice(0,-1);
+ }
+ return w;
+}
+function photoTokens(text){
+ const stop=new Set(['для','и','в','на','с','the','a','an','of','with','in','on','photo','image','file','jpg','png','webp']);
+ return [...new Set(normalizePhotoText(text).split(/\s+/).map(stemPhotoWord).filter(w=>w.length>=2&&!stop.has(w)))];
+}
+function stemPhotoPhrase(text){return normalizePhotoText(text).split(/\s+/).map(stemPhotoWord).join(' ')}
+function findPhotoDictionaryEntry(query){
+ const normalized=normalizePhotoText(query),stemmed=stemPhotoPhrase(query);
+ let best=null;
+ for(const [keys,phrases,negative] of PHOTO_DICTIONARY){
+  for(const key of keys.split('|')){
+   const keyNorm=normalizePhotoText(key),keyStem=stemPhotoPhrase(key);
+   const exact=normalized===keyNorm||stemmed===keyStem;
+   const contained=(' '+stemmed+' ').includes(' '+keyStem+' ');
+   if(exact||contained){
+    const score=(exact?1000:0)+keyStem.length;
+    if(!best||score>best.score)best={score,phrases:phrases.split('|').filter(Boolean),negative:negative?negative.split('|').filter(Boolean):[]};
+   }
+  }
+ }
+ return best;
+}
+function scorePhotoCandidate(x,plan){
+ const title=normalizePhotoText(x.title||'');
+ const text=normalizePhotoText([x.title||'',...(x.tags||[])].join(' '));
+ const titleTokens=new Set(photoTokens(title)),textTokens=new Set(photoTokens(text));
+ let score=0,matched=false;
+ plan.phrases.forEach((phrase,idx)=>{
+  const p=normalizePhotoText(phrase),bonus=idx===0?28:idx===1?14:6;
+  if(p&&title.includes(p)){score+=90+bonus;matched=true}
+  else if(p&&text.includes(p)){score+=45+bonus;matched=true}
+ });
+ for(const token of plan.desiredTokens){
+  const weight=plan.tokenWeights?.[token]||30;
+  if(titleTokens.has(token)){score+=weight;if(weight>=18)matched=true}
+  else if(textTokens.has(token)){score+=Math.round(weight*0.45);if(weight>=18)matched=true}
+ }
+ for(const token of plan.contextTokens){if(titleTokens.has(token)||textTokens.has(token))score+=7}
+ for(const bad of plan.negative){
+  const b=normalizePhotoText(bad);
+  if(b&&(title.includes(b)||text.includes(b)))score-=85;
+ }
+ const genericBad=['person','portrait','man','woman','people','building','street','city','landscape','museum','history','war','painting','statue','monument','factory','advertising','poster','sign','marker','map','diagram','chart','logo','icon','illustration'];
+ for(const bad of genericBad){
+  if(plan.desiredTokens.includes(stemPhotoWord(bad)))continue;
+  if(titleTokens.has(stemPhotoWord(bad)))score-=34;
+ }
+ if(!matched)score-=75;
+ if(title.length>95)score-=10;
+ if(/^\d+$/.test(title.replace(/\s/g,'')))score-=25;
+ score-=Math.min(18,(x.sourceRank||0)*0.35);
+ return {...x,score,matched};
+}
+function isPhotoCandidate(x){
+ const title=String(x.title||'').toLowerCase();
+ const url=String(x.url||'').toLowerCase();
+ const thumb=String(x.thumb||'').toLowerCase();
+ if(!/^https?:\/\//.test(url)||!(/^https?:\/\//.test(thumb)||thumb.startsWith('data:image/')))return false;
+ if(/\.(svg|gif|pdf|djvu|tif|tiff|ico|bmp)(\?|#|$)/.test(url)||/\.(svg|gif|pdf|djvu|tif|tiff|ico|bmp)(\?|#|$)/.test(thumb))return false;
+ if(x.mime&&!['image/jpeg','image/png','image/webp'].includes(String(x.mime).toLowerCase()))return false;
+ if(x.mediatype&&String(x.mediatype).toUpperCase()!=='BITMAP')return false;
+ if((x.width&&x.width<240)||(x.height&&x.height<240))return false;
+ const bad=['diagram','chart','graph','map of','locator map','icon','logo','pictogram','symbol','schema','schematic','drawing','illustration','clipart','vector','flag of','coat of arms','screenshot','text page','book page','manuscript','poster','infographic','flowchart','timeline','blueprint','plan of','floor plan','seal of','emblem','price','gallon','statistics','production','consumption','per capita','signage','road sign','warning sign'];
+ if(bad.some(w=>title.includes(w)))return false;
+ return true;
+}
+function loadPhotoCandidate(x){
+ const sources=[...new Set([x.thumb,x.url].filter(Boolean))];
+ return new Promise(resolve=>{
+  let i=0;
+  const tryNext=()=>{
+   if(i>=sources.length){resolve(null);return}
+   const src=sources[i++];
+   const img=new Image();
+   let done=false;
+   const finish=ok=>{
+    if(done)return;done=true;clearTimeout(timer);
+    if(ok&&img.naturalWidth>=120&&img.naturalHeight>=120)resolve({...x,thumb:src,url:x.url||src});
+    else tryNext();
+   };
+   const timer=setTimeout(()=>finish(false),7000);
+   img.onload=()=>finish(true);
+   img.onerror=()=>finish(false);
+   img.referrerPolicy='no-referrer';
+   img.src=src;
+  };
+  tryNext();
+ });
+}
+async function validatePhotoCandidates(candidates,limit=12){
+ const seen=new Set();
+ const clean=[];
+ for(const x of candidates){
+  const key=String(x.url||x.thumb||'').split('?')[0];
+  if(!key||seen.has(key)||!isPhotoCandidate(x))continue;
+  seen.add(key);clean.push(x);
+ }
+ const out=[];
+ const queue=clean.slice(0,60);
+ while(queue.length&&out.length<limit){
+  const batch=queue.splice(0,12);
+  const checked=await Promise.all(batch.map(loadPhotoCandidate));
+  for(const x of checked){if(x&&out.length<limit)out.push(x)}
+ }
+ return out;
+}
+async function wikimediaCandidates(qtext){
+ const q=encodeURIComponent(qtext);
+ const url=`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${q}&gsrnamespace=6&gsrlimit=20&prop=imageinfo&iiprop=url|size|mime|mediatype&iiurlwidth=500&format=json&origin=*`;
+ let r,j;
+ for(let attempt=0;attempt<4;attempt++){
+  r=await fetch(url,{headers:{'Api-User-Agent':'Basics/1.3.0 personal app'}});if(!r.ok)throw new Error('wikimedia '+r.status);
+  j=await r.json();
+  if(j?.error?.code!=='cirrussearch-too-busy-error')break;
+  await new Promise(res=>setTimeout(res,1400*(attempt+1)));
+ }
+ const pages=Object.values(j?.query?.pages||{}).sort((a,b)=>(a.index||999)-(b.index||999));
+ return pages.map(p=>{
+  const ii=p.imageinfo?.[0]||{};
+  return {url:ii.url,thumb:ii.thumburl,title:p.title,mime:ii.mime,mediatype:ii.mediatype,width:ii.width,height:ii.height};
+ });
+}
+async function openverseCandidates(qtext){
+ const url='https://api.openverse.org/v1/images/?q='+encodeURIComponent(qtext)+'&page_size=40&filter_dead=false&license_type=all&categories=photograph';
+ let r=await fetch(url,{headers:{Accept:'application/json'}});
+ if(r.status===429){await new Promise(res=>setTimeout(res,1600));r=await fetch(url,{headers:{Accept:'application/json'}})}
+ if(!r.ok)throw new Error('openverse '+r.status);
+ const j=await r.json();
+ return (j.results||[]).map(x=>({
+  url:x.url,
+  thumb:x.thumbnail||x.url,
+  title:x.title||qtext,
+  tags:(x.tags||[]).map(t=>t.name||t).filter(Boolean),
+  mime:x.filetype?('image/'+String(x.filetype).replace('jpg','jpeg')):'',
+  width:x.width,height:x.height
+ }));
+}
+function rankPhotoCandidates(candidates,plan,relax=false){
+ const byKey=new Map();
+ for(const x of candidates){
+  const key=String(x.url||x.thumb||'').split('?')[0];
+  if(!key)continue;
+  const prev=byKey.get(key);
+  if(!prev||(x.sourceRank||0)<(prev.sourceRank||0))byKey.set(key,x);
+ }
+ let ranked=[...byKey.values()].map(x=>scorePhotoCandidate(x,plan))
+  .sort((a,b)=>b.score-a.score||(a.sourceRank||0)-(b.sourceRank||0));
+ if(relax)return ranked.filter(x=>x.score>0);
+ const strong=ranked.filter(x=>x.score>=50).length;
+ const good=ranked.filter(x=>x.score>=35).length;
+ if(strong>=9)ranked=ranked.filter(x=>x.score>=35);
+ else if(good>=3)ranked=ranked.filter(x=>x.score>=20);
+ else if(ranked.some(x=>x.matched&&x.score>=25))ranked=ranked.filter(x=>x.matched&&x.score>0);
+ return ranked;
+}
+async function searchImages(query,context={}){
+ if(typeof context==='boolean')context={section:context?'recipes':'wishes'};
+ const section=context?.section||'wishes';
+ const hints=PHOTO_CONTEXT_HINTS[section]||['product'];
+ const categoryHint=PHOTO_CATEGORY_HINTS[context?.category||'']||'';
+ const dict=findPhotoDictionaryEntry(query);
+ const translated=dict?'':await translateRuEn(query);
+ const phrases=[...new Set([...(dict?.phrases||[]),translated,query].map(x=>String(x||'').trim()).filter(Boolean))];
+ const desiredTokens=[...new Set([...phrases.flatMap(photoTokens),...photoTokens(query)])];
+ const tokenWeights={};
+ const weakTokens=new Set(['bowl','cup','plate','bag','box','bottle','product','fresh','raw','whole','sliced','pack','roll','glass','dish','food']);
+ phrases.forEach((phrase,idx)=>{
+  const toks=photoTokens(phrase);
+  toks.forEach((token,i)=>{
+   let weight=weakTokens.has(token)?8:(i===toks.length-1?44:24);
+   if(idx>0)weight=Math.min(weight,30);
+   tokenWeights[token]=Math.max(tokenWeights[token]||0,weight);
+  });
+ });
+ photoTokens(query).forEach(token=>{tokenWeights[token]=Math.max(tokenWeights[token]||0,38)});
+ const plan={
+  phrases,
+  desiredTokens,
+  tokenWeights,
+  contextTokens:photoTokens([...hints,categoryHint].join(' ')),
+  negative:dict?.negative||[]
+ };
+ const wikiQueries=[],openQueries=[];
+ for(const phrase of phrases.slice(0,3)){
+  wikiQueries.push('"'+phrase+'" filetype:bitmap');
+  openQueries.push(phrase);
+ }
+ if(phrases[0])wikiQueries.push(phrases[0]+' filetype:bitmap');
+ if(phrases[0])wikiQueries.push(photoTokens(phrases[0]).map(t=>'intitle:'+t).join(' ')+' filetype:bitmap');
+ if(phrases[0]){wikiQueries.push(phrases[0]+' '+hints[0]+' filetype:bitmap');openQueries.push(phrases[0]+' '+hints[0])}
+ if(categoryHint&&phrases[0]){wikiQueries.push(phrases[0]+' '+categoryHint+' filetype:bitmap');openQueries.push(phrases[0]+' '+categoryHint)}
+ wikiQueries.push(query+' filetype:bitmap');
+ const uniqueWiki=[...new Set(wikiQueries)].filter(Boolean);
+ const uniqueOpen=[...new Set(openQueries)].filter(Boolean);
+ let candidates=[],rankCounter=0;
+ const addCandidates=list=>{for(const x of list)candidates.push({...x,sourceRank:rankCounter++})};
+ // Wikimedia first: public, no key, CORS-enabled. Собираем кандидатов из нескольких точных запросов,
+ // ранжируем по названию и только потом проверяем загрузку миниатюр.
+ for(let i=0;i<uniqueWiki.length;i++){
+  try{addCandidates(await wikimediaCandidates(uniqueWiki[i]))}catch{}
+  const ranked=rankPhotoCandidates(candidates,plan);
+  if(i>=1&&ranked.filter(x=>x.score>=80).length>=14)break;
+  if(i>=5)break;
+ }
+ let ranked=rankPhotoCandidates(candidates,plan);
+ let validated=await validatePhotoCandidates(ranked,12);
+ if(validated.length<9){
+  for(const qtext of uniqueOpen){
+   try{addCandidates(await openverseCandidates(qtext))}catch{}
+   ranked=rankPhotoCandidates(candidates,plan);
+   validated=await validatePhotoCandidates(ranked,12);
+   if(validated.length>=9)break;
+  }
+ }
+ if(validated.length<9){
+  // Wikimedia/Openverse иногда отвечают "занято"/429: один повторный заход за ядром запроса после паузы.
+  await new Promise(res=>setTimeout(res,2600));
+  for(const qtext of [uniqueWiki[0],uniqueWiki.find(q=>q.includes('intitle:'))].filter(Boolean)){
+   try{addCandidates(await wikimediaCandidates(qtext))}catch{}
+  }
+  validated=await validatePhotoCandidates(rankPhotoCandidates(candidates,plan),12);
+ }
+ if(validated.length<9){
+  // Фильтр мог отрезать лишнее: добираем только совпавшие по названию, без мусора.
+  validated=await validatePhotoCandidates(rankPhotoCandidates(candidates,plan,true),12);
+ }
+ return validated.slice(0,12);
+}
+/* photo-search:end */
+function openPurchaseForm(kind,id,prefill={}){
+ const x=id?findRecord(kind,id):null;
+ const owner=kind==='wishes'?(x?(isMineWish(x)?(state.sync?.uid||myId()):x.owner):(state.sync?.uid||myId())):null;
+ const canEdit=kind!=='wishes'||!x||isMineWish(x);
+ let photo=x?.photo||prefill.photo||'';
+ const draw=()=>{
+  openModal(`<h2>${x?esc(x.name):kind==='home'?'Покупка для дома':'Новая хотелка'}</h2>
+  <p class="small">${canEdit?'Цена обязательна, только в zł. Ссылка необязательна.':'Чужая хотелка: только смотреть, менять нельзя.'}</p>
+  <form class="form" id="purchaseForm">
+   ${photo?`<img class="photo-preview" src="${esc(photo)}" alt="Фото покупки">`:`<div class="photo-placeholder">${kind==='home'?'🛋️':'♡'}</div>`}
+   ${canEdit?photoButtons('purchase'):''}
+   ${canEdit?photoSearchHtml('purchase',x?.name||prefill.name||'',kind==='home'?'Например, лампа':'Например, наушники'):''}
+   ${field('Название',`<input class="field" name="name" required ${canEdit?'':'disabled'} value="${esc(x?.name||prefill.name||'')}">`)}
+   <div class="grid2">${field('Цена, zł',`<input class="field" name="price" required inputmode="decimal" ${canEdit?'':'disabled'} value="${esc(x?.price??prefill.price??'')}">`)}
+   ${field('Статус',`<select class="field" name="status" ${canEdit?'':'disabled'}>${STATUSES.map(s=>`<option ${((x?.status||prefill.status||'Круто было бы')===s)?'selected':''}>${s}</option>`).join('')}</select>`)}</div>
+   ${field('Описание',`<textarea class="field" name="description" ${canEdit?'':'disabled'}>${esc(x?.description||prefill.description||'')}</textarea>`)}
+   ${field('Ссылка',`<input class="field" name="link" inputmode="url" ${canEdit?'':'disabled'} value="${esc(x?.link||prefill.link||'')}" placeholder="https://…">`)}
+   ${(x?.link||prefill.link)?`<a class="ghost-btn" style="text-align:center;text-decoration:none" href="${esc(linkHref(x?.link||prefill.link))}" target="_blank" rel="noopener">Открыть ссылку</a>`:''}
+   <div class="actions"><button type="button" class="secondary" onclick="closeModal()">Закрыть</button>${canEdit?'<button class="primary">Сохранить</button>':''}</div>
+   ${x&&canEdit?`<button type="button" class="ghost-btn danger" id="deletePurchase">Удалить</button>`:''}
+  </form>`);
+  const draft=canEdit?bindFormDraft(document.getElementById('purchaseForm'),kind+':'+(id||'new'),{initialPhoto:photo,setPhotoValue:v=>{photo=v;setPhotoPreview(photo,'Фото покупки',kind==='home'?'🛋️':'♡')},prefillFields:{name:prefill.name||'',price:prefill.price??'',status:prefill.status||'',description:prefill.description||'',link:prefill.link||''}}):{savePhoto(){},clear(){}};
+  if(canEdit){const setPurchasePhoto=v=>{photo=v;setPhotoPreview(photo,'Фото покупки',kind==='home'?'🛋️':'♡');draft.savePhoto(photo)};
+  bindPhoto('purchase',()=>photo,setPurchasePhoto,1);
+  bindPhotoSearch('purchase',()=>document.querySelector('#purchaseForm [name=name]')?.value,setPurchasePhoto,{section:kind},1);}
+  document.getElementById('purchaseForm').onsubmit=e=>{
+    e.preventDefault();if(!canEdit)return;
+    const f=new FormData(e.target);
+    const price=Number(String(f.get('price')).replace(/\s/g,'').replace(',','.'));
+    if(!String(f.get('name')).trim()||!(price>0)){showToast('Нужно название и цена больше нуля');return}
+    const data={name:String(f.get('name')).trim(),price,status:f.get('status'),description:String(f.get('description')||'').trim(),link:String(f.get('link')||'').trim(),photo,updatedAt:now()};
+    if(kind==='wishes'){data.owner=owner;data.ownerName=canEdit?myName():(x?.ownerName||myName())}
+    if(x)Object.assign(x,data);else state[kind].push(Object.assign(baseRecord(myId(),myName()),data));
+    draft.clear();
+    save({type:x?'update':'create',kind,id:x?.id});closeModal();render();showToast('Сохранено');
+  };
+  const del=document.getElementById('deletePurchase');if(del)del.onclick=()=>{draft.clear();closeModal();softDelete(kind,id)};
+ };
+ draw();
+}
+function linkHref(raw){
+ const value=String(raw||'').trim();
+ if(!value)return '#';
+ if(/^[a-z][a-z0-9+.-]*:/i.test(value))return value;
+ return 'https://'+value.replace(/^\/\//,'');
+}
+function bindSwipe(){
+ document.querySelectorAll('[data-row]').forEach(row=>{
+  let startX=0,startY=0,dx=0,active=false,decided=false;
+  row.addEventListener('pointerdown',e=>{
+    if(e.target.closest('[data-handle],[data-check],[data-bought],[data-recipe-cooked]'))return;
+    startX=e.clientX;startY=e.clientY;dx=0;active=true;decided=false;
+  });
+  row.addEventListener('pointermove',e=>{
+    if(!active)return;
+    const mx=e.clientX-startX,my=e.clientY-startY;
+    if(!decided&&Math.abs(mx)>12&&Math.abs(mx)>Math.abs(my)*1.4){decided=true;try{row.setPointerCapture?.(e.pointerId)}catch{}}
+    if(decided&&mx<0){dx=Math.max(mx,-150);row.style.transform=`translateX(${dx}px)`;const bg=row.parentElement.querySelector('.swipe-bg');if(bg)bg.style.opacity=dx<-18?'1':'0'}
+  });
+  const end=()=>{
+    if(!active)return;active=false;
+    if(decided&&dx<-105){softDelete(row.dataset.kind,row.dataset.row)}
+    else{row.style.transition='transform .2s var(--ease)';row.style.transform='';const bg=row.parentElement.querySelector('.swipe-bg');if(bg)bg.style.opacity='0';setTimeout(()=>row.style.transition='',220)}
+    dx=0;decided=false;
+  };
+  row.addEventListener('pointerup',end);row.addEventListener('pointercancel',end);
+ });
+}
+function bindDrag(){
+ document.querySelectorAll('[data-handle]').forEach(handle=>{
+  handle.addEventListener('pointerdown',e=>{
+    e.preventDefault();e.stopPropagation();
+    const row=handle.closest('[data-row]');const wrap=row.parentElement;const kind=row.dataset.kind;const id=row.dataset.row;
+    const rect=wrap.getBoundingClientRect();const startY=e.clientY;
+    let moved=false,finished=false,rafId=0,lastX=e.clientX,lastY=e.clientY;
+    let siblings=[],mids=[],targetIndex=-1,placeholder=null;
+    try{handle.setPointerCapture?.(e.pointerId)}catch{}
+    const measure=()=>{
+      // Геометрию соседей измеряем один раз в начале драга (документные координаты).
+      siblings=[...document.querySelectorAll(`[data-row][data-kind="${kind}"]`)]
+        .map(r=>r.parentElement).filter(w=>w!==wrap);
+      const sy=window.scrollY;
+      mids=siblings.map(w=>{const r=w.getBoundingClientRect();return r.top+sy+r.height/2});
+    };
+    const placePlaceholder=index=>{
+      if(index===targetIndex)return;
+      targetIndex=index;
+      if(!siblings.length)return;
+      if(index<siblings.length)siblings[index].before(placeholder);
+      else siblings[siblings.length-1].after(placeholder);
+    };
+    const frame=()=>{
+      rafId=0;
+      if(finished||!moved)return;
+      wrap.style.transform=`translateY(${lastY-startY}px)`;
+      const docY=lastY+window.scrollY;
+      let index=0;
+      while(index<mids.length&&docY>mids[index])index++;
+      placePlaceholder(index);
+      // Автоскролл у краёв: продолжаем кадры, пока палец у края.
+      let scrolled=false;
+      if(lastY<110){window.scrollBy(0,-12);scrolled=true}
+      else if(lastY>innerHeight-150){window.scrollBy(0,12);scrolled=true}
+      if(scrolled&&!finished)rafId=requestAnimationFrame(frame);
+    };
+    const move=ev=>{
+      lastX=ev.clientX;lastY=ev.clientY;
+      if(!moved){
+        if(Math.abs(lastY-startY)<7)return;
+        moved=true;
+        measure();
+        placeholder=document.createElement('div');placeholder.className='placeholder';placeholder.style.height=rect.height+'px';
+        wrap.after(placeholder);
+        wrap.style.position='fixed';wrap.style.left=rect.left+'px';wrap.style.top=rect.top+'px';wrap.style.width=rect.width+'px';wrap.style.zIndex=60;
+        row.classList.add('dragging');
+        document.body.classList.add('drag-active');
+        // Начальная позиция placeholder — на месте карточки: индекс по исходной геометрии.
+        const docY=rect.top+window.scrollY+rect.height/2;
+        let index=0;while(index<mids.length&&docY>mids[index])index++;
+        targetIndex=index;
+      }
+      if(!rafId)rafId=requestAnimationFrame(frame);
+    };
+    const up=()=>{
+      if(finished)return;finished=true;
+      handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',up);handle.removeEventListener('pointercancel',up);
+      if(rafId)cancelAnimationFrame(rafId);
+      if(!moved)return;
+      document.body.classList.remove('drag-active');
+      placeholder.replaceWith(wrap);
+      wrap.style.cssText='';row.classList.remove('dragging');
+      const order=[...document.querySelectorAll(`[data-row][data-kind="${kind}"]`)].map(r=>r.dataset.row);
+      const rec=findRecord(kind,id);
+      if(!rec)return;
+      const pos=order.indexOf(id);
+      const prev=pos>0?findRecord(kind,order[pos-1]):null;
+      const next=pos>=0&&pos<order.length-1?findRecord(kind,order[pos+1]):null;
+      const prevRank=prev?Number(prev.rank||0):null;
+      const nextRank=next?Number(next.rank||0):null;
+      let newRank=null,renumber=false;
+      if(prevRank!==null&&nextRank!==null){
+        const gap=nextRank-prevRank,mid=prevRank+gap/2;
+        if(gap<0.001||!(mid>prevRank&&mid<nextRank))renumber=true;
+        else newRank=mid;
+      }else if(prevRank!==null)newRank=prevRank+1000;
+      else if(nextRank!==null)newRank=nextRank-1000;
+      if(renumber){
+        // Крошечный зазор между соседями: перенумеровываем видимые записи раздела.
+        order.forEach((rid,i)=>{const r=findRecord(kind,rid);if(r){r.rank=(i+1)*1000;r.updatedAt=now()}});
+        save({type:'reorder',kind,ids:order});
+      }else if(newRank!==null&&newRank!==Number(rec.rank||0)){
+        // Обычный случай: меняется только перетащенная запись — одна запись в Firestore.
+        rec.rank=newRank;rec.updatedAt=now();
+        save({type:'reorder',kind,id});
+      }else return; // позиция не изменилась — ничего не сохраняем
+      showToast('Порядок сохранён');
+    };
+    handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',up);handle.addEventListener('pointercancel',up);
+  });
+ });
+}
+function handleShare(payload){
+ if(!currentUser()){window.__basicsPendingShare=payload;render();showToast('Сначала выбери своё имя');return}
+ const text=typeof payload==='string'?payload:(payload?.text||payload?.url||'');
+ const url=(text.match(/https?:\/\/[^\s]+/)||[])[0]||'';
+ if(!url){showToast('В ссылке не нашлось адреса');return}
+ openModal(`<h2>Куда сохранить ссылку?</h2><p class="small">${esc(url)}</p>
+ <div class="form">
+  <button class="primary" data-share-dest="home">Дом</button>
+  <button class="secondary" data-share-dest="wishes">Мои хотелки</button>
+  <button class="ghost-btn" onclick="closeModal()">Отмена</button>
+ </div>`);
+ document.querySelectorAll('[data-share-dest]').forEach(b=>b.onclick=()=>{
+   const dest=b.dataset.shareDest;
+   if(dest==='home'){ui.section='home';render();openPurchaseForm('home',null,{link:url})}
+   else{ui.section='wishes';ui.wishView='mine';render();openPurchaseForm('wishes',null,{link:url})}
+ });
+}
+window.addEventListener('basics-share',e=>handleShare(e.detail));
+window.__basicsHandleShare=handleShare;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+// ---------- Firebase-синхронизация ----------
+// Модель: households/{hid} + households/{hid}/items/{kind_id} +
+// households/{hid}/photos/{itemId}; invites/{code} -> householdId.
+// Локальные данные всегда первичны для UI: офлайн всё работает, изменения
+// копятся в state.sync.pending и уходят при появлении сети/входа.
+const FIREBASE_CONFIG={apiKey:'AIzaSyBCzs38hvzcvwuEVkkOg4JDobSZPksJC8U',authDomain:'basics-95cff.firebaseapp.com',projectId:'basics-95cff',storageBucket:'basics-95cff.firebasestorage.app',messagingSenderId:'598056899584',appId:'1:598056899584:web:cfa08f9793fde4645974e5'};
+const SYNC_KINDS=['products','household','recipes','home','wishes'];
+let fb=null;            // {app,auth,db,mod:{...}} после загрузки SDK
+let fbUser=null;        // текущий Firebase-пользователь
+let syncUnsubs=[];      // отписки onSnapshot
+let syncPushTimer=null;
+let syncBusy=false;
+let syncRemoteReady=false; // первый снимок household получен
+const syncSession={status:state.sync?.householdId?'connecting':'local',error:''};
+
+function syncStatusText(){
+ const st=syncSession.status;
+ if(!state.sync?.uid&&!fbUser)return '☁ Синхронизация после входа через Google';
+ if(st==='synced')return '☁ Синхронизировано'+(state.sync.lastSyncAt?' · '+new Date(state.sync.lastSyncAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'');
+ if(st==='syncing'||st==='connecting')return '☁ Синхронизация…';
+ if(st==='offline')return '☁ Нет сети, изменения сохранены на телефоне';
+ if(st==='need-household')return '☁ Войди в дом по коду или создай свой';
+ if(st==='error')return '☁ Ошибка синхронизации, данные на телефоне целы';
+ return '☁ Синхронизация после входа через Google';
+}
+function syncPillClass(){
+ if(syncSession.status==='synced')return '';
+ if(syncSession.status==='error'||syncSession.status==='need-household')return 'warn';
+ if(!fbUser&&!state.sync?.uid)return 'off';
+ return '';
+}
+function setSyncStatus(status,error=''){
+ syncSession.status=status;syncSession.error=error;
+ if(state.sync)state.sync.status=status;
+ const pill=document.getElementById('syncPill');
+ if(pill){pill.textContent=syncStatusText();pill.className='sync-pill '+syncPillClass()}
+ const box=document.getElementById('syncProfileBox');
+ if(box){box.innerHTML=syncProfileHtml();bindSyncProfile()}
+}
+function persistLocal(){
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch{}
+}
+function recordTime(x){const t=Date.parse(x?.updatedAt||x?.createdAt||0);return Number.isFinite(t)?t:0}
+function stableStringify(v){
+ if(v===null||typeof v!=='object')return JSON.stringify(v);
+ if(Array.isArray(v))return '['+v.map(stableStringify).join(',')+']';
+ return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stableStringify(v[k])).join(',')+'}';
+}
+function recordHash(x){
+ const s=stableStringify(x);let h=5381;
+ for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;
+ return h.toString(16)+':'+s.length;
+}
+function isDataPhoto(photo){return typeof photo==='string'&&photo.startsWith('data:image/')}
+// Запись для Firestore: фото-dataURL выносим в отдельный документ photos,
+// http-фото (поиск) остаётся ссылкой в записи.
+function remoteRecord(kind,x){
+ const data=JSON.parse(JSON.stringify(x));
+ let photoData='';
+ if(isDataPhoto(data.photo)){photoData=data.photo;data.photo='';data.hasPhoto=true}
+ else data.hasPhoto=!!data.photo;
+ return{data,photoData};
+}
+function canSyncRecord(kind,x){
+ if(kind!=='wishes')return true;
+ // Чужие хотелки не заливаем от своего имени: их зальёт владелец с его телефона.
+ return isMineWish(x);
+}
+function claimOwnRecords(uid){
+ // При первом входе свои локальные записи переподписываем на Firebase uid,
+ // чтобы правила хотелок (owner == uid) работали. Чужие не трогаем.
+ const oldId=myId();
+ const legacy=legacyIdForName(myName());
+ for(const kind of SYNC_KINDS)for(const x of state[kind]){
+  if(x.author===oldId||(legacy&&x.author===legacy))x.author=uid;
+  if(kind==='wishes'&&(x.owner===oldId||(legacy&&x.owner===legacy)||isMineWish(x))){x.owner=uid;x.ownerName=myName()||x.ownerName}
+ }
+ if(state.user)state.user.id=uid;
+}
+function collectLocalChanges(){
+ const changes=[];
+ for(const kind of SYNC_KINDS)for(const x of state[kind]){
+  if(!x.id||!canSyncRecord(kind,x))continue;
+  const key=kind+'_'+x.id;
+  const {data,photoData}=remoteRecord(kind,x);
+  if(kind==='wishes'&&isMineWish(x)&&state.sync?.uid){data.owner=state.sync.uid;data.ownerName=myName()||data.ownerName;if(!data.author||PROFILES[data.author])data.author=state.sync.uid}
+  const hash=recordHash(data);
+  const photoHash=photoData?recordHash(photoData):'';
+  if(state.sync.syncedHashes[key]!==hash||state.sync.photoHashes[key]!==photoHash)
+   changes.push({kind,id:x.id,key,data,photoData,hash,photoHash,updatedAtMs:recordTime(x)});
+ }
+ return changes;
+}
+function scheduleSyncPush(){
+ if(!fb||!fbUser||!state.sync.householdId)return;
+ clearTimeout(syncPushTimer);
+ syncPushTimer=setTimeout(()=>pushLocalChanges(),600);
+}
+async function pushLocalChanges(){
+ if(!fb||!fbUser||!state.sync.householdId||syncBusy)return;
+ const changes=collectLocalChanges();
+ if(!changes.length){if(syncRemoteReady)setSyncStatus('synced');return}
+ syncBusy=true;setSyncStatus('syncing');
+ try{
+  const {doc,setDoc,serverTimestamp}=fb.mod;
+  const hid=state.sync.householdId;
+  for(const c of changes){
+   const payload={kind:c.kind,recordId:c.id,data:c.data,updatedAtMs:c.updatedAtMs,
+    authorUid:c.data.author||fbUser.uid,ownerUid:c.kind==='wishes'?fbUser.uid:'',
+    deletedAt:c.data.deletedAt||null,serverUpdatedAt:serverTimestamp()};
+   await setDoc(doc(fb.db,'households',hid,'items',c.key),payload,{merge:true});
+   if(c.photoData){
+    await setDoc(doc(fb.db,'households',hid,'photos',c.id),
+     {kind:c.kind,recordId:c.id,ownerUid:payload.ownerUid,data:c.photoData,updatedAtMs:c.updatedAtMs,serverUpdatedAt:serverTimestamp()},{merge:true});
+   }
+   state.sync.syncedHashes[c.key]=c.hash;
+   state.sync.photoHashes[c.key]=c.photoHash;
+   delete state.sync.pending[c.key];
+  }
+  state.sync.lastSyncAt=now();persistLocal();
+  setSyncStatus(navigator.onLine===false?'offline':'synced');
+ }catch(e){
+  console.warn('Basics sync push failed',e?.code||e?.message||e);
+  for(const c of changes)state.sync.pending[c.key]=c.updatedAtMs;
+  persistLocal();
+  setSyncStatus(navigator.onLine===false?'offline':'error',String(e?.code||e?.message||e));
+ }finally{syncBusy=false}
+}
+// Слияние удалённой записи: новее по updatedAt побеждает; при равенстве
+// предпочитаем запись с настоящим uid владельца (claim после присоединения).
+function mergeRemoteItem(kind,remote){
+ if(!remote||!remote.id)return false;
+ const local=findRecord(kind,remote.id);
+ if(!local){state[kind].push(remote);return true}
+ const lt=recordTime(local),rt=recordTime(remote);
+ const localPending=state.sync.syncedHashes[kind+'_'+remote.id]!==recordHash(remoteRecord(kind,local).data);
+ if(rt>lt||(rt===lt&&!localPending)){
+  const keepPhoto=isDataPhoto(local.photo)&&!remote.photo?local.photo:remote.photo;
+  Object.assign(local,remote);
+  if(keepPhoto)local.photo=keepPhoto;
+  return true;
+ }
+ if(rt===lt&&kind==='wishes'&&local.owner!==remote.owner&&remote.owner&&remote.owner.length>12){
+  local.owner=remote.owner;local.ownerName=remote.ownerName||local.ownerName;return true;
+ }
+ return false;
+}
+function applyRemoteItems(docs){
+ let changed=false;
+ for(const d of docs){
+  const kind=d.kind;if(!SYNC_KINDS.includes(kind)||!d.data)continue;
+  const remote=JSON.parse(JSON.stringify(d.data));
+  const key=kind+'_'+remote.id;
+  const before=findRecord(kind,remote.id);
+  const beforeHash=before?recordHash(remoteRecord(kind,before).data):'';
+  if(mergeRemoteItem(kind,remote))changed=true;
+  const after=findRecord(kind,remote.id);
+  // Если локальная версия не новее удалённой — помечаем как синхронизированную.
+  if(after&&recordTime(after)<=recordTime(remote)){
+   state.sync.syncedHashes[key]=recordHash(remoteRecord(kind,after).data);
+   delete state.sync.pending[key];
+  }else if(beforeHash&&beforeHash!==state.sync.syncedHashes[key]){
+   state.sync.pending[key]=recordTime(after);
+  }
+ }
+ if(changed){persistLocal();if(currentUser())render()}
+ return changed;
+}
+function applyRemotePhotos(docs){
+ let changed=false;
+ for(const d of docs){
+  if(!SYNC_KINDS.includes(d.kind)||!d.data)continue;
+  const local=findRecord(d.kind,d.recordId);
+  if(!local)continue;
+  const key=d.kind+'_'+d.recordId;
+  if(local.photo!==d.data&&(recordTime(local)<=Number(d.updatedAtMs||0)||!isDataPhoto(local.photo))){
+   local.photo=d.data;changed=true;
+  }
+  if(local.photo===d.data)state.sync.photoHashes[key]=recordHash(d.data);
+ }
+ if(changed){persistLocal();if(currentUser())render()}
+}
+function stopSyncSubscriptions(){
+ for(const u of syncUnsubs)try{u()}catch{}
+ syncUnsubs=[];syncRemoteReady=false;
+}
+function subscribeHousehold(hid){
+ stopSyncSubscriptions();
+ const {collection,onSnapshot,doc}=fb.mod;
+ let itemsReady=false,photosReady=false;
+ const maybeReady=()=>{
+  if(itemsReady&&photosReady&&!syncRemoteReady){
+   syncRemoteReady=true;
+   // Первый снимок получен: теперь безопасно заливать локальное,
+   // пустой телефон партнёра не затрёт общие данные.
+   pushLocalChanges().then(()=>{if(syncSession.status!=='error')setSyncStatus('synced')});
+  }
+ };
+ syncUnsubs.push(onSnapshot(doc(fb.db,'households',hid),snap=>{
+  const data=snap.data();if(!data)return;
+  state.sync.members=data.members||{};
+  state.sync.inviteCode=data.inviteCode||state.sync.inviteCode||'';
+  persistLocal();
+  if(currentUser())render();
+ },e=>setSyncStatus('error',String(e?.code||e))));
+ syncUnsubs.push(onSnapshot(collection(fb.db,'households',hid,'items'),snap=>{
+  applyRemoteItems(snap.docs.map(d=>d.data()));
+  state.sync.lastSyncAt=now();persistLocal();
+  itemsReady=true;maybeReady();
+  if(syncRemoteReady&&!syncBusy)setSyncStatus('synced');
+ },e=>setSyncStatus(navigator.onLine===false?'offline':'error',String(e?.code||e))));
+ syncUnsubs.push(onSnapshot(collection(fb.db,'households',hid,'photos'),snap=>{
+  applyRemotePhotos(snap.docs.map(d=>d.data()));
+  photosReady=true;maybeReady();
+ },e=>console.warn('Basics photos sync',e?.code||e)));
+}
+function makeInviteCode(){
+ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+ const bytes=new Uint8Array(8);crypto.getRandomValues(bytes);
+ return [...bytes].map(b=>alphabet[b%alphabet.length]).join('');
+}
+async function createHousehold(){
+ if(!fb||!fbUser)throw new Error('Сначала войди через Google');
+ const {doc,setDoc,serverTimestamp}=fb.mod;
+ const hid='home-'+uid();
+ const code=makeInviteCode();
+ const member={name:myName()||fbUser.displayName||'Без имени',email:fbUser.email||'',joinedAt:now()};
+ await setDoc(doc(fb.db,'households',hid),{
+  inviteCode:code,createdBy:fbUser.uid,createdAt:serverTimestamp(),
+  memberUids:[fbUser.uid],members:{[fbUser.uid]:member}});
+ await setDoc(doc(fb.db,'invites',code),{
+  householdId:hid,createdBy:fbUser.uid,createdAt:serverTimestamp(),active:true});
+ state.sync.householdId=hid;state.sync.inviteCode=code;
+ state.sync.members={[fbUser.uid]:member};
+ state.sync.migrated[hid]=now();
+ persistLocal();
+ subscribeHousehold(hid);
+ return code;
+}
+async function joinHousehold(rawCode){
+ if(!fb||!fbUser)throw new Error('Сначала войди через Google');
+ const code=String(rawCode||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(code.length<6)throw new Error('Код слишком короткий');
+ const {doc,getDoc,updateDoc,arrayUnion,serverTimestamp}=fb.mod;
+ const invite=await getDoc(doc(fb.db,'invites',code));
+ if(!invite.exists()||invite.data().active===false)throw new Error('Такого кода нет');
+ const hid=invite.data().householdId;
+ const member={name:myName()||fbUser.displayName||'Без имени',email:fbUser.email||'',joinedAt:now()};
+ await updateDoc(doc(fb.db,'households',hid),{
+  memberUids:arrayUnion(fbUser.uid),
+  ['members.'+fbUser.uid]:member,
+  updatedAt:serverTimestamp()});
+ state.sync.householdId=hid;state.sync.inviteCode=code;
+ state.sync.members={...(state.sync.members||{}),[fbUser.uid]:member};
+ persistLocal();
+ subscribeHousehold(hid);
+ return hid;
+}
+async function findMyHousehold(){
+ const {collection,query,where,getDocs,limit}=fb.mod;
+ const q=query(collection(fb.db,'households'),where('memberUids','array-contains',fbUser.uid),limit(1));
+ const snap=await getDocs(q);
+ if(snap.empty)return null;
+ const d=snap.docs[0];
+ return{id:d.id,...d.data()};
+}
+let lastAuthHandled='';
+async function afterFirebaseSignIn(user){
+ const guard=user.uid+':'+(state.sync.householdId||'');
+ if(lastAuthHandled===guard&&fbUser)return;
+ lastAuthHandled=guard;
+ fbUser=user;
+ state.sync.uid=user.uid;state.sync.email=user.email||'';
+ if(!currentUser()){
+  const googleName=(user.displayName||'').trim().split(/\s+/)[0]||'';
+  state.user={id:user.uid,name:googleName||'Без имени',chosenAt:now()};
+ }else{
+  claimOwnRecords(user.uid);
+ }
+ persistLocal();render();
+ setSyncStatus('connecting');
+ try{
+  let hid=state.sync.householdId;
+  if(!hid){
+   const found=await findMyHousehold();
+   if(found){hid=found.id;state.sync.householdId=hid;state.sync.inviteCode=found.inviteCode||'';state.sync.members=found.members||{}}
+  }
+  if(hid){persistLocal();subscribeHousehold(hid)}
+  else setSyncStatus('need-household');
+ }catch(e){
+  console.warn('Basics household lookup failed',e?.code||e);
+  setSyncStatus(navigator.onLine===false?'offline':'error',String(e?.code||e?.message||e));
+ }
+}
+async function loadFirebase(){
+ if(fb)return fb;
+ if(window.__basicsFirebaseMock){fb=window.__basicsFirebaseMock;return fb}
+ const base='https://www.gstatic.com/firebasejs/10.14.1/';
+ const [appMod,authMod,fsMod]=await Promise.all([
+  import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+ const app=appMod.initializeApp(FIREBASE_CONFIG);
+ const auth=authMod.getAuth(app);
+ try{await authMod.setPersistence(auth,authMod.browserLocalPersistence)}catch{}
+ const db=fsMod.getFirestore(app);
+ fb={app,auth,db,mod:{...authMod,...fsMod}};
+ authMod.onAuthStateChanged(auth,user=>{
+  if(user)afterFirebaseSignIn(user);
+  else{fbUser=null;stopSyncSubscriptions();setSyncStatus('local')}
+ });
+ return fb;
+}
+function googleAuthErrorText(code){
+ const c=String(code||'unknown');
+ if(c==='cancelled')return 'Вход отменён';
+ if(c==='api_10')return 'Google вход: ошибка 10 (конфигурация приложения)';
+ if(c.startsWith('api_'))return 'Google вход: ошибка '+c.slice(4);
+ if(c==='no_id_token')return 'Google вход: нет ID token';
+ if(c.startsWith('auth/'))return 'Firebase вход: '+c;
+ return 'Google вход: '+c;
+}
+window.__basicsGoogleAuth=async payload=>{
+ try{
+  const data=typeof payload==='string'?JSON.parse(payload):payload;
+  if(!data?.ok||!data.idToken){showToast(googleAuthErrorText(data?.error));setSyncStatus('error',String(data?.error||'unknown'));return}
+  await loadFirebase();
+  const credential=fb.mod.GoogleAuthProvider.credential(data.idToken);
+  const result=await fb.mod.signInWithCredential(fb.auth,credential);
+  showToast('Вход выполнен: '+(result.user.email||''));
+  await afterFirebaseSignIn(result.user);
+ }catch(e){
+  console.warn('Basics Google sign-in failed',e?.code||e);
+  showToast(googleAuthErrorText(e?.code||e?.message||e));
+  setSyncStatus('error',String(e?.code||e?.message||e));
+ }
+};
+async function signInWithGoogle(){
+ try{
+  setSyncStatus('connecting');
+  if(window.BasicsNative&&BasicsNative.signInGoogle){
+   if(!BasicsNative.signInGoogle())showToast('Google-вход недоступен в этой версии приложения');
+   return;
+  }
+  await loadFirebase();
+  if(window.__basicsFirebaseMock){await fb.signIn();return}
+  const provider=new fb.mod.GoogleAuthProvider();
+  await fb.mod.signInWithPopup(fb.auth,provider);
+ }catch(e){
+  console.warn('Basics Google sign-in failed',e?.code||e);
+  showToast(googleAuthErrorText(e?.code||e?.message||e));
+  setSyncStatus('error',String(e?.code||e?.message||e));
+ }
+}
+async function signOutGoogle(){
+ try{
+  if(window.BasicsNative&&BasicsNative.signOutGoogle)BasicsNative.signOutGoogle();
+  if(fb&&fb.auth)await fb.mod.signOut(fb.auth);
+ }catch(e){console.warn('Basics sign out',e?.code||e)}
+ fbUser=null;stopSyncSubscriptions();
+ state.sync.uid=null;state.sync.email='';
+ persistLocal();setSyncStatus('local');render();
+ showToast('Вы вышли из Google. Данные на телефоне остались.');
+}
+async function updateMyMemberName(name){
+ if(!fb||!fbUser||!state.sync.householdId)return;
+ try{
+  const {doc,updateDoc}=fb.mod;
+  await updateDoc(doc(fb.db,'households',state.sync.householdId),
+   {['members.'+fbUser.uid+'.name']:name});
+  if(state.sync.members[fbUser.uid])state.sync.members[fbUser.uid].name=name;
+  persistLocal();
+ }catch(e){console.warn('Basics member rename',e?.code||e)}
+}
+function syncProfileHtml(){
+ const s=state.sync||{};
+ if(!fbUser&&!s.uid){
+  return `<p class="small">Сейчас данные только на этом телефоне. Войди через Google, чтобы списки синхронизировались с партнёром. Локальные данные при входе не пропадут.</p>
+  <button type="button" class="google-btn" id="syncGoogleBtn"><span class="g">G</span> Войти через Google</button>`;
+ }
+ const members=Object.values(s.members||{});
+ let html=`<p class="small">Аккаунт: <strong>${esc(s.email||fbUser?.email||'')}</strong><br>Статус: ${esc(syncStatusText().replace('☁ ',''))}</p>`;
+ if(s.householdId){
+  html+=`<p class="small">Ваш дом${members.length?' · '+members.map(m=>esc(m.name||m.email||'')).join(' и '):''}. Код приглашения для партнёра:</p>
+  <div class="code-box" id="inviteCodeBox">${esc(s.inviteCode||'—')}</div>
+  <div class="actions"><button type="button" class="secondary" id="copyInviteBtn">Скопировать код</button><button type="button" class="secondary" id="syncNowBtn">Синхронизировать сейчас</button></div>`;
+ }else{
+  html+=`<p class="small">Создай дом и дай код партнёру, или введи код, который дал партнёр. Твои локальные данные перенесутся в дом и не пропадут.</p>
+  <div class="actions"><button type="button" class="primary" id="createHouseholdBtn">Создать наш дом</button></div>
+  <form class="form" id="joinHouseholdForm" style="margin-top:12px">
+   ${field('Код приглашения партнёра',`<input class="field" name="code" maxlength="12" autocomplete="off" placeholder="Например, AB3K9XYZ" style="text-transform:uppercase">`)}
+   <button class="secondary">Присоединиться по коду</button>
+  </form>`;
+ }
+ html+=`<div class="actions" style="margin-top:12px"><button type="button" class="ghost-btn danger" id="signOutBtn">Выйти из Google</button></div>`;
+ return html;
+}
+function bindSyncProfile(){
+ const g=document.getElementById('syncGoogleBtn');if(g)g.onclick=()=>signInWithGoogle();
+ const create=document.getElementById('createHouseholdBtn');
+ if(create)create.onclick=async()=>{
+  create.disabled=true;
+  try{const code=await createHousehold();showToast('Дом создан. Код для партнёра: '+code);render();openProfile()}
+  catch(e){showToast('Не удалось создать дом: '+(e?.message||e));create.disabled=false}
+ };
+ const join=document.getElementById('joinHouseholdForm');
+ if(join)join.onsubmit=async e=>{
+  e.preventDefault();
+  const code=new FormData(join).get('code');
+  try{await joinHousehold(code);showToast('Вы в общем доме. Синхронизация включена.');render();openProfile()}
+  catch(err){showToast('Не удалось присоединиться: '+(err?.message||err))}
+ };
+ const copy=document.getElementById('copyInviteBtn');
+ if(copy)copy.onclick=async()=>{
+  try{await navigator.clipboard.writeText(state.sync.inviteCode||'');showToast('Код скопирован')}
+  catch{showToast('Код: '+(state.sync.inviteCode||''))}
+ };
+ const nowBtn=document.getElementById('syncNowBtn');
+ if(nowBtn)nowBtn.onclick=()=>{pushLocalChanges();showToast('Синхронизирую…')};
+ const out=document.getElementById('signOutBtn');
+ if(out)out.onclick=()=>{closeModal();signOutGoogle()};
+}
+window.addEventListener('online',()=>{scheduleSyncPush()});
+window.addEventListener('offline',()=>{if(fbUser)setSyncStatus('offline')});
+// SDK грузим лениво и не блокируем старт/OTA health-check.
+setTimeout(()=>{loadFirebase().catch(e=>{console.warn('Firebase SDK load failed',e);if(state.sync?.uid)setSyncStatus('offline')})},300);
+window.__basicsSync={mergeRemoteItem,collectLocalChanges,recordHash,remoteRecord,canSyncRecord,claimOwnRecords,isMineWish,applyRemoteItems,getState:()=>state,setStatus:setSyncStatus};
+
+render();
+if(window.__basicsShare){const p=window.__basicsShare;window.__basicsShare=null;setTimeout(()=>handleShare(p),350)}
+</script>
+</body>
+</html>

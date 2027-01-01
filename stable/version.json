@@ -1,1 +1,1 @@
-{"build":0,"bundle":"bundle.html","mandatory":false,"minNativeShell":1,"notes":"No build published yet.","sha256":"","size":0,"version":"0.0.0"}
+{"version": "1.4.6", "build": 14, "minNativeShell": 5, "bundle": "bundle.html", "sha256": "d60cb2c156473fd0c78798b3c7afbb5fc500ac070706971b142e463a8bcf1718", "size": 124650, "notes": "Черновики форм не пропадают при выходе из приложения", "mandatory": false}
